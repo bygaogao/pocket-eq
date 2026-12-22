@@ -1,0 +1,16 @@
+* text=auto
+*.ps1 text eol=crlf
+*.cs text eol=crlf
+*.xaml text eol=crlf
+*.png binary
+*.gif binary
+*.mp3 binary
+*.webp binary
+*.mp4 binary
+*.woff2 binary
+*.ico binary
+*.mp4 -diff
+*.vtt text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.js text eol=lf

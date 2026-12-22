@@ -1,0 +1,32 @@
+name: "反馈 Pocket EQ 问题"
+description: "反馈设备、托盘、分享或试听页的问题。"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        反馈会公开显示。请勿填写序列号、真实分享码、私人音频或含姓名的文件路径。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 发生在哪一步？
+      options:
+        - 识别设备或切档
+        - 托盘或开机启动
+        - 分享或导入
+        - 外观或键盘操作
+        - 在线试听或说明
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 程序、系统和固件版本
+      placeholder: "Pocket EQ Beta 01 · Windows 11 · DX1 II · 固件版本（如已知）"
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎样复现？
+      description: "请说明操作、预期结果和实际显示。遇到音量突变，请先暂停播放。"
+    validations:
+      required: true

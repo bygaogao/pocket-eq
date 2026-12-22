@@ -1,0 +1,32 @@
+name: "Report a Pocket EQ issue"
+description: "Tell us what happened on Windows or in the listening demo."
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports are public. Please omit serial numbers, real share codes, personal paths and private recordings.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did you see the issue?
+      options:
+        - Device detection or slot switching
+        - Tray or sign-in
+        - Sharing or importing
+        - Appearance or accessibility
+        - Listening demo or guide
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: App, system and firmware versions
+      placeholder: "Pocket EQ Beta 01 · Windows 11 · DX1 II · firmware version if known"
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: "Describe what you did, what you expected, and what the device or screen showed. For changes in loudness, stop listening before troubleshooting."
+    validations:
+      required: true

@@ -263,6 +263,12 @@ namespace PocketEQ
             shell.Preview(At(A, 2));
             var tray = new TrayPanel(shell);
             TrayShot(tray, "Tray");
+            shell.Preview(At(A, 1));
+            TrayShot(tray, "Tray-Vocal");
+            shell.Preview(At(A, 3));
+            TrayShot(tray, "Tray-Warm");
+            shell.Preview(At(A, 2));
+            tray.Update();
             var rows = (Panel)((Border)tray.View.Content).Child;
             Hit(Action(rows, "开机启动"));
             Assert(!boot.Enabled && store.Value == null, "turn off at tray");

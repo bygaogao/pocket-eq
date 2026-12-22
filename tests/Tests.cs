@@ -296,6 +296,11 @@ namespace PocketEQ
             Hit(GetAction(p.ui.Rows, "保存"));
             Assert(prefs.Name(A.Key, 1) == "Vocal" && prefs.Name(B.Key, 1) == "", "label UI device isolation");
             Shot(p, "Light");
+            p.Preview(At(A, 2));
+            Shot(p, "Live");
+            p.Preview(At(A, 3));
+            Shot(p, "Warm");
+            p.Preview(one);
             Shot(p, "Large", 1.5);
             Assert(AutomationProperties.GetItemStatus((Button)p.ui.Rows.Children[0]) == "已选", "selection");
             Assert(p.ui.Find<TextBlock>("Active").Text == "EQ1", "badge");
@@ -310,6 +315,11 @@ namespace PocketEQ
             Hit(p.ui.Btn("Menu"));
             Hit(GetAction(p.ui.Rows, "迷你模式"));
             Shot(p, "Mini");
+            p.Preview(At(A, 2));
+            Shot(p, "Mini-Live");
+            p.Preview(At(A, 3));
+            Shot(p, "Mini-Warm");
+            p.Preview(one);
             Assert(p.ui.Compact.Children.Count == 3 && p.ui.Rows.Children.Count == 0 && !p.ui.Btn("Enabled").IsEnabled, "only three compact controls");
             p.Preview(new Snapshot { Error = "请用 USB 数据线连接 DX1 II" });
             Shot(p, "MiniOffline");

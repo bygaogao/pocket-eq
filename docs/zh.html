@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pocket EQ · 同一首歌，三种听感。</title>
+  <meta name="description" content="在 Windows 托盘切换拓品 DX1 II 的三组本地 EQ。试听示例，下载控件，把喜欢的调音做成卡片。">
+  <meta name="theme-color" content="#0c1017">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pocket EQ · 同一首歌，三种听感。">
+  <meta property="og:description" content="在 Windows 托盘切换拓品 DX1 II 的三组本地 EQ。试听示例，下载控件，把喜欢的调音做成卡片。">
+  <meta property="og:url" content="https://bygaogao.github.io/pocket-eq/zh.html">
+  <meta property="og:image" content="https://bygaogao.github.io/pocket-eq/share-zh.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bygaogao.github.io/pocket-eq/zh.html">
+  <link rel="alternate" hreflang="en" href="https://bygaogao.github.io/pocket-eq/">
+  <link rel="alternate" hreflang="zh-CN" href="https://bygaogao.github.io/pocket-eq/zh.html">
+  <link rel="icon" href="icon.svg">
+  <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="experience.css">
+  <script defer src="tunings.js"></script>
+  <script defer src="waveform.js"></script>
+  <script defer src="listen.js"></script>
+</head>
+<body>
+<a class="skip" href="#listen">跳到播放器</a>
+<header class="wrap top">
+  <a class="brand" href="zh.html"><img src="icon.svg" width="35" height="35" alt="">Pocket EQ</a>
+  <nav aria-label="导航">
+    <a href="#listen">试听</a><a href="#install">使用</a><a href="#share">分享</a>
+  </nav>
+  <div class="right"><a href="./" hreflang="en">English</a><a href="https://github.com/bygaogao/pocket-eq">GitHub <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+</header>
+<main>
+<section class="hero wrap" id="listen">
+  <div class="lead">
+    <div class="eyebrow"><i></i> TOPPING DX1 II <span>/</span> BETA 01</div>
+    <h1>同一首歌，<br>三种听感<em>。</em></h1>
+    <p>从 Windows 托盘切换三组 EQ。音乐继续播放，喜欢的调音可以直接做成分享卡片。</p>
+    <div class="actions"><a class="button primary" href="https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>下载 Windows 版</a><a class="film-link" href="film-zh.html"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg>短片 <span>00:24</span></a></div>
+    <div class="spec">Windows 10 / 11 &nbsp; · &nbsp; .NET 4.8 &nbsp; · &nbsp; <a href="https://github.com/bygaogao/pocket-eq/releases/tag/v0.10.0-beta.1">未签名测试版</a></div>
+  </div>
+  <div class="deck" role="region" aria-label="试听示例调音">
+    <div class="deck-head"><span class="eyebrow">示例试听</span>
+      <label class="local"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>选本地音乐<input type="file" accept="audio/*" id="local"></label>
+    </div>
+    <div class="ribbon">
+      <canvas id="visual" aria-hidden="true" width="1080" height="430"></canvas>
+      <span class="kleft">20 Hz</span><span class="kright">20 kHz</span>
+    </div>
+    <div class="presets" role="group" aria-label="调音">
+      <button type="button" aria-pressed="true" data-mode="0" data-summary="留意主旋律的轮廓和每个音的起落。"><span>1</span>人声</button>
+      <button type="button" aria-pressed="false" data-mode="1" data-summary="听高频的亮度，留意鼓刷和琴声之间的距离。"><span>2</span>现场</button>
+      <button type="button" aria-pressed="false" data-mode="2" data-summary="听底鼓的重量和低音的延续。"><span>3</span>暖厚</button>
+      <button type="button" aria-pressed="false" data-mode="3" data-summary="关闭示例滤波，保留响度补偿。"><span>—</span>原声</button>
+    </div>
+    <p id="hint" aria-live="polite">留意主旋律的轮廓和每个音的起落。</p>
+    <div class="transport">
+      <button id="play" type="button" aria-label="播放" aria-pressed="false"><svg class="icon start" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg><svg class="icon pause" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="4" d="M7 4v16M17 4v16"/></svg></button>
+      <div class="timeline">
+        <div class="track"><b id="track">Three Takes</b><button type="button" id="reset" hidden>换回示例</button><span id="clock">0:00 / 0:24</span></div>
+        <div class="scrub"><canvas id="wave" width="900" height="62" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="24" value="0" step=".05" aria-label="播放进度"></div>
+      </div>
+    </div>
+    <p class="fine" id="status" role="status">仅在浏览器试听。本地音乐不上传，耳放设置不变。</p>
+    <noscript>开启 JavaScript 后可试听，也可以观看短片。</noscript>
+  </div>
+</section>
+<section id="install" class="paper">
+  <div class="wrap duo">
+    <div class="figure">
+      <div class="mock"><img id="screen" alt="Pocket EQ 示例档位" src="widget.png" width="370" height="363" loading="lazy"></div>
+      <div class="toggle" role="group" aria-label="界面预览"><button data-shot="widget.png" aria-pressed="true">标准</button><button data-shot="mini.png" aria-pressed="false">迷你</button><button data-shot="tray.png" aria-pressed="false">托盘</button></div>
+    </div>
+    <div class="copy">
+      <div class="eyebrow">01 <span>/</span> 开始使用</div>
+      <h2>三个档位，一键切换<em>。</em></h2>
+      <ol>
+        <li><strong>完整解压。</strong> 放在固定目录，打开 PocketEQ.exe，用 USB 连接 DX1 II。</li>
+        <li><strong>先调低音量。</strong> 点击档位，或在控件内按 1、2、3。图中的名称仅作示例。</li>
+        <li><strong>常驻托盘。</strong> 右键切档，左键唤回。默认开机启动，可随时在菜单里关闭。</li>
+      </ol>
+      <a class="inline" href="https://github.com/bygaogao/pocket-eq/blob/main/README.zh-CN.md#install">查看完整说明 <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </div>
+</section>
+<section class="wrap duo sharing" id="share">
+  <div class="copy">
+    <div class="eyebrow">02 <span>/</span> 分享调音</div>
+    <h2>把调音发给朋友<em>。</em></h2>
+    <p>下载试听用的三组示例卡片。把 PNG 拖入 Pocket EQ，预览曲线并另存为 TXT。在 TOPPING Home 确认写入设备。</p>
+    <div class="choices" role="group" aria-label="选择卡片"><button type="button" data-preset="Vocal" aria-pressed="true">人声</button><button type="button" data-preset="Live" aria-pressed="false">现场</button><button type="button" data-preset="Warm" aria-pressed="false">暖厚</button></div>
+    <div class="actions"><a class="button primary" id="card" href="examples/Vocal.png" download><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>保存卡片</a><a class="inline" id="txt" href="examples/Vocal.txt" download>下载 TXT <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg></a></div>
+  </div>
+  <img id="card-preview" class="card-picture" width="1200" height="820" loading="lazy" src="examples/Vocal.png" alt="示例曲线与参数二维码">
+</section>
+<section id="faq" class="wrap faq">
+  <h2>常见问题<em>。</em></h2>
+  <div>
+   <details><summary>网页会修改耳放吗？</summary><p>网页用 Web Audio 播放示例，不访问 USB。桌面控件切换设备中已有的档位。耳放另有 EQ 时效果会叠加，请从小音量开始。</p></details>
+   <details><summary>官方分享码怎么用？</summary><p>在 TOPPING Home 发布，复制官网生成的分享码，在控件里制卡。收到分享码时点「导入分享」，复制后到官网选择「导入 → 分享码导入」。 <a href="https://home.toppingaudio.com/peq">TOPPING Home ↗</a></p></details>
+   <details><summary>支持哪些设备？</summary><p>当前面向 Windows 10 / 11、.NET Framework 4.8 和 DX1 II，桌面端使用简体中文。早期版本验证过一台实机，本版采用模拟设备测试。</p></details>
+   <details><summary>如何退出或移除？</summary><p>先关闭「开机启动」，在托盘选择「退出」，再移除解压目录。耳放里的 EQ 配置会保留。</p></details>
+  </div>
+</section>
+</main>
+<footer class="wrap"><a href="https://github.com/bygaogao">不愧是高高 · @bygaogao</a><span>第三方同好工具 · MIT</span><a href="https://github.com/bygaogao/pocket-eq/issues/new/choose">反馈问题 ↗</a></footer>
+</body>
+</html>

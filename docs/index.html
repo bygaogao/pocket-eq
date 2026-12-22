@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pocket EQ · One track. Three tunings.</title>
+  <meta name="description" content="Switch the three local EQ presets on your TOPPING DX1 II from the Windows tray. Hear three examples in your browser and share a curve as a card.">
+  <meta name="theme-color" content="#0c1017">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pocket EQ · One track. Three tunings.">
+  <meta property="og:description" content="Switch the three local EQ presets on your TOPPING DX1 II from the Windows tray. Hear three examples in your browser and share a curve as a card.">
+  <meta property="og:url" content="https://bygaogao.github.io/pocket-eq/">
+  <meta property="og:image" content="https://bygaogao.github.io/pocket-eq/share-en.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bygaogao.github.io/pocket-eq/">
+  <link rel="alternate" hreflang="en" href="https://bygaogao.github.io/pocket-eq/">
+  <link rel="alternate" hreflang="zh-CN" href="https://bygaogao.github.io/pocket-eq/zh.html">
+  <link rel="icon" href="icon.svg">
+  <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="experience.css">
+  <script defer src="tunings.js"></script>
+  <script defer src="waveform.js"></script>
+  <script defer src="listen.js"></script>
+</head>
+<body>
+<a class="skip" href="#listen">Skip to player</a>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="icon.svg" width="35" height="35" alt="">Pocket EQ</a>
+  <nav aria-label="Guide">
+    <a href="#listen">Listen</a><a href="#install">Set up</a><a href="#share">Share</a>
+  </nav>
+  <div class="right"><a href="zh.html" hreflang="zh-CN">简体中文</a><a href="https://github.com/bygaogao/pocket-eq">GitHub <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+</header>
+<main>
+<section class="hero wrap" id="listen">
+  <div class="lead">
+    <div class="eyebrow"><i></i> TOPPING DX1 II <span>/</span> BETA 01</div>
+    <h1>One track.<br>Three tunings<em>.</em></h1>
+    <p>Switch EQ1, EQ2 and EQ3 from the Windows tray. Keep the music playing. Send a friend the curve you like.</p>
+    <div class="actions"><a class="button primary" href="https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>Download for Windows</a><a class="film-link" href="film.html"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg>Watch <span>00:24</span></a></div>
+    <div class="spec">Windows 10 / 11 &nbsp; · &nbsp; .NET 4.8 &nbsp; · &nbsp; <a href="https://github.com/bygaogao/pocket-eq/releases/tag/v0.10.0-beta.1">Unsigned beta</a></div>
+  </div>
+  <div class="deck" role="region" aria-label="Listen to example EQ curves">
+    <div class="deck-head"><span class="eyebrow">Listening demo</span>
+      <label class="local"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>Your audio<input type="file" accept="audio/*" id="local"></label>
+    </div>
+    <div class="ribbon">
+      <canvas id="visual" aria-hidden="true" width="1080" height="430"></canvas>
+      <span class="kleft">20 Hz</span><span class="kright">20 kHz</span>
+    </div>
+    <div class="presets" role="group" aria-label="Tuning">
+      <button type="button" aria-pressed="true" data-mode="0" data-summary="Listen for the attack and shape of the melody."><span>1</span>Vocal</button>
+      <button type="button" aria-pressed="false" data-mode="1" data-summary="Listen to the space between the keys and the hi-hats."><span>2</span>Live</button>
+      <button type="button" aria-pressed="false" data-mode="2" data-summary="Follow the low notes as they hang under the beat."><span>3</span>Warm</button>
+      <button type="button" aria-pressed="false" data-mode="3" data-summary="No filters. Playback level stays matched to the demo."><span>—</span>Flat</button>
+    </div>
+    <p id="hint" aria-live="polite">Listen for the attack and shape of the melody.</p>
+    <div class="transport">
+      <button id="play" type="button" aria-label="Play" aria-pressed="false"><svg class="icon start" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg><svg class="icon pause" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="4" d="M7 4v16M17 4v16"/></svg></button>
+      <div class="timeline">
+        <div class="track"><b id="track">Three Takes</b><button type="button" id="reset" hidden>Use demo</button><span id="clock">0:00 / 0:24</span></div>
+        <div class="scrub"><canvas id="wave" width="900" height="62" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="24" value="0" step=".05" aria-label="Playback position"></div>
+      </div>
+    </div>
+    <p class="fine" id="status" role="status">Browser playback only. Your audio stays on this device.</p>
+    <noscript>Enable JavaScript for the player, or watch the film.</noscript>
+  </div>
+</section>
+<section id="install" class="paper">
+  <div class="wrap duo">
+    <div class="figure">
+      <div class="mock"><img id="screen" alt="Pocket EQ with sample names" src="widget.png" width="370" height="363" loading="lazy"></div>
+      <div class="toggle" role="group" aria-label="Preview mode"><button data-shot="widget.png" aria-pressed="true">Widget</button><button data-shot="mini.png" aria-pressed="false">Mini</button><button data-shot="tray.png" aria-pressed="false">Tray</button></div>
+    </div>
+    <div class="copy">
+      <div class="eyebrow">01 <span>/</span> Set up</div>
+      <h2>Three slots, one click<em>.</em></h2>
+      <ol>
+        <li><strong>Unzip the whole folder.</strong> Keep it in a permanent location. Run PocketEQ.exe and connect your DX1 II by USB.</li>
+        <li><strong>Start at low volume.</strong> Click a slot or press 1, 2 or 3 while the widget has focus. Names shown here are examples.</li>
+        <li><strong>Use the tray.</strong> Right-click to switch, left-click to restore. Sign-in startup is on by default. Turn it off in the menu.</li>
+      </ol>
+      <a class="inline" href="https://github.com/bygaogao/pocket-eq/blob/main/README.md#install">Read the full guide <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </div>
+</section>
+<section class="wrap duo sharing" id="share">
+  <div class="copy">
+    <div class="eyebrow">02 <span>/</span> Share</div>
+    <h2>Send the curve<em>.</em></h2>
+    <p>Try the three demo profiles as offline cards. Drag a PNG into Pocket EQ to preview the curve and save a TXT file. Confirm any hardware changes in TOPPING Home.</p>
+    <div class="choices" role="group" aria-label="Preview a card"><button type="button" data-preset="Vocal" aria-pressed="true">Vocal</button><button type="button" data-preset="Live" aria-pressed="false">Live</button><button type="button" data-preset="Warm" aria-pressed="false">Warm</button></div>
+    <div class="actions"><a class="button primary" id="card" href="examples/Vocal.png" download><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>Save PNG</a><a class="inline" id="txt" href="examples/Vocal.txt" download>Get TXT <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg></a></div>
+  </div>
+  <img id="card-preview" class="card-picture" width="1200" height="820" loading="lazy" src="examples/Vocal.png" alt="Example card with EQ response and QR code">
+</section>
+<section id="faq" class="wrap faq">
+  <h2>Before you listen<em>.</em></h2>
+  <div>
+   <details><summary>Does the demo change my DX1 II?</summary><p>No. It plays three original examples using Web Audio. Only the desktop app switches the three slots already saved on your device. Start quietly, especially if your own hardware EQ is on.</p></details>
+   <details><summary>How do official share codes work?</summary><p>Publish in TOPPING Home. Paste a public code into Pocket EQ to make a card. To receive one, use 导入分享, copy the code and finish the import on the official site. <a href="https://home.toppingaudio.com/peq">TOPPING Home ↗</a></p></details>
+   <details><summary>Which systems are supported?</summary><p>The beta targets the DX1 II on Windows 10 and 11 with .NET Framework 4.8. The desktop interface is in Simplified Chinese. An earlier build was checked on one DX1 II. This build was tested with simulated devices.</p></details>
+   <details><summary>How do I remove it?</summary><p>Turn off 开机启动, choose 退出 in the tray, then remove the extracted folder. Your EQ presets stay on the device.</p></details>
+  </div>
+</section>
+</main>
+<footer class="wrap"><a href="https://github.com/bygaogao">不愧是高高 · @bygaogao</a><span>Independent project · MIT</span><a href="https://github.com/bygaogao/pocket-eq/issues/new/choose">Report an issue ↗</a></footer>
+</body>
+</html>

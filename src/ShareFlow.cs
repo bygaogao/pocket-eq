@@ -5,465 +5,444 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace PocketEQ
 {
-    internal sealed class ShareDraft
+    // TXT and public references are distinct inputs. Mixing them could suggest a fabricated response.
+    internal sealed class ShareData
     {
-        internal string Title = "", Raw = "";
-        internal PeqFile Peq;
-        internal OfficialShare Entry
+        internal readonly PeqFile Peq;
+        internal readonly OfficialShare Entry;
+        internal readonly string Name;
+        internal readonly bool HasFileName;
+        internal bool IsPreset { get { return Peq != null; } }
+        internal bool IsLink { get { return Entry != null && Entry.Link.Length != 0; } }
+        internal string Raw { get { return IsPreset ? Peq.ToText() : IsLink ? Entry.Link : Entry.Code; } }
+
+        internal ShareData(OfficialShare reference)
         {
-            get
-            {
-                return OfficialShare.Parse(Raw);
-            }
+            if (!reference.Valid) throw new FormatException(reference.Error);
+            Entry = reference;
+            Name = IsLink ? Lang.T("官方分享链接") : Lang.T("官方分享码");
         }
 
-        internal string Name
+        internal ShareData(PeqFile source,string title)
         {
-            get
-            {
-                return string.IsNullOrWhiteSpace(Title) ? "DX1 II" : Title.Trim();
-            }
+            Peq = PeqFile.Parse(source.ToText());
+            Name = string.IsNullOrWhiteSpace(title) ? Lang.T("未命名") : title.Trim();
         }
 
-        internal bool Ready
+        internal ShareData(PresetSource input, bool txtOnly = false)
         {
-            get
+            var value = (input.Text ?? "").Trim();
+            if (value.Length == 0) throw new FormatException(Lang.T("请选取文件，或粘贴参数、分享码或链接。"));
+            if (txtOnly || input.FileText || PeqFile.LooksLike(value))
             {
-                return Raw.Trim().Length == 0 ? Peq != null : Entry.Valid;
-            }
-        }
-
-        internal string CopyText()
-        {
-            var entry = Entry;
-            if (entry.Valid)
-                return entry.Message(Name);
-            if (Peq == null)
-                throw new InvalidOperationException();
-            return Peq.ToText();
-        }
-
-        internal void Set(PresetSource input)
-        {
-            string text = (input.Text ?? "").Trim();
-            if (text == "")
-                throw new FormatException("请先复制分享码、链接或卡片");
-            if (PeqFile.LooksLike(text))
-            {
-                var preset = PeqFile.Parse(text);
-                Peq = preset;
-                if (!string.IsNullOrWhiteSpace(input.Name))
+                Peq = PeqFile.Parse(value);
+                string file = (input.Name ?? "").Trim();
+                bool fromExport=false;
+                foreach (var prefix in new[] { Product.ShortName+"-", Product.Brand+"-", "B面-", "Pocket EQ - " })
                 {
-                    string clean = input.Name.Replace("Pocket EQ - ", "").Trim();
-                    Title = clean.Length > 30 ? clean.Substring(0, 30) : clean;
+                    if (!file.StartsWith(prefix,StringComparison.Ordinal)) continue;
+                    fromExport=true;
+                    file = file.Substring(prefix.Length).Trim();
+                    break;
                 }
-
-                if (!Entry.Valid)
-                    Raw = "";
+                if (file.EndsWith("-卡片",StringComparison.Ordinal)) file = file.Substring(0,file.Length-3);
+                else if (fromExport && file.EndsWith("-Card",StringComparison.Ordinal)) file=file.Substring(0,file.Length-5);
+                if (Prefs.TextLength(file) > 24) file = new StringInfo(file).SubstringByTextElements(0,24);
+                HasFileName=file.Length!=0;
+                Name = HasFileName ? file : Lang.T("收到的预设");
+                return;
             }
-            else
-            {
-                var decoded = OfficialShare.Parse(text);
-                if (!decoded.Valid)
-                    throw new FormatException(decoded.Error);
-                Raw = text;
-            }
+            Entry = OfficialShare.Parse(value);
+            if (!Entry.Valid) throw new FormatException(Entry.Error);
+            Name = IsLink ? Lang.T("官方分享链接") : Lang.T("官方分享码");
         }
     }
 
-    internal sealed partial class Presenter
+    internal enum SharePage { File, Official, Receive }
+
+    // The share center has no device or session reference. Its only external operations are user-initiated.
+    internal sealed partial class ShareCenter
     {
-        readonly ShareDraft outgoing = new ShareDraft(), incoming = new ShareDraft();
-        ShareDraft Editor
+        readonly IDesktop desktop;
+        readonly Theme theme;
+        readonly Action dismiss;
+        readonly DispatcherTimer previewDelay = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(135) };
+        readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+        internal readonly Surface Sheet;
+        internal event Action<ShareData,string> EditRequested;
+        Action<string,string> returnCaption;
+        internal SharePage Page { get; private set; }
+        internal bool Open { get; private set; }
+        internal bool Loading { get; private set; }
+        int generation;
+        bool chat, showInstructions, allBands;
+        string title = "", note = "", officialInput = "", receiveInput = "";
+        string failure = "";
+        ShareData outgoing, reference, received;
+        BitmapSource card, compressed, failureImage;
+        TextBlock status;
+        Image preview;
+        ScrollViewer scroller;
+        Button save, copy, chatButton;
+
+        internal ShareCenter(Theme style, IDesktop system, Action close)
         {
-            get
+            theme = style;
+            desktop = system;
+            dismiss = close;
+            Sheet = new Surface(SurfaceKind.Share,theme,624,Product.Name + " · 分享中心");
+            previewDelay.Tick += (s,e) => { previewDelay.Stop(); RenderPreview(); };
+            Sheet.View.PreviewKeyDown += Keys;
+            DropTarget(Sheet.View);
+        }
+
+        internal void Show()
+        {
+            Open = true;
+            Draw();
+        }
+
+        internal void FromTuner(ShareData copy,string memo,Action<string,string> caption)
+        {
+            Interrupt();
+            Open=true;
+            Page=SharePage.File;
+            ClearResult();
+            outgoing=copy;
+            title=copy.Name;
+            note=memo;
+            returnCaption=caption;
+            Draw();
+        }
+
+        void FinishCard()
+        {
+            if (returnCaption==null) return;
+            returnCaption(title,note);
+            returnCaption=null;
+        }
+
+        void Edit(ShareData input,string memo)
+        {
+            if (Open && !Loading && input!=null && input.IsPreset && EditRequested!=null)
+                EditRequested(input,memo);
+        }
+
+        internal void Close()
+        {
+            FinishCard();
+            Open = false;
+            Interrupt();
+        }
+
+        void Interrupt()
+        {
+            previewDelay.Stop();
+            generation++;
+            Loading = false;
+        }
+
+        internal void Navigate(SharePage page)
+        {
+            Interrupt();
+            Page = page;
+            showInstructions = false;
+            chat = false;
+            failure = "";
+            failureImage = null;
+            Draw();
+        }
+
+        void Keys(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
             {
-                return (page == Page.Receive || page == Page.Card && backPage == Page.Receive) ? incoming : outgoing;
+                e.Handled = true;
+                dismiss();
+            }
+            else if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                var focused = Keyboard.FocusedElement as TextBox;
+                if (focused == null || Ui.Id(focused) == "receive-input")
+                {
+                    e.Handled = true;
+                    Paste();
+                }
             }
         }
 
-        BitmapSource card;
-        TextBox rawBox;
-        Button submit;
-        TextBlock details;
-        bool loading;
-        int importGeneration;
-        string note = "", draftKey = "";
-        bool noteWarning;
-        void Message(string text, bool warning = false)
+        internal void DropTarget(Window view)
         {
-            note = text;
-            noteWarning = warning;
-            Render();
-        }
-
-        void HookDrop()
-        {
-            W.AllowDrop = true;
-            W.PreviewDragOver += (s, e) =>
+            view.AllowDrop = true;
+            view.PreviewDragOver += (s,e) =>
             {
-                bool files = e.Data.GetDataPresent(DataFormats.FileDrop);
-                if (!files)
-                    return;
+                if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
                 e.Effects = DragDropEffects.Copy;
                 e.Handled = true;
             };
-            W.PreviewDrop += (s, e) =>
+            view.PreviewDrop += (s,e) =>
             {
-                if (!e.Data.GetDataPresent(DataFormats.FileDrop))
-                    return;
+                if (!Open || !e.Data.GetDataPresent(DataFormats.FileDrop)) return;
                 e.Handled = true;
-                var files = e.Data.GetData(DataFormats.FileDrop) as string[];
-                if (page != Page.Share && page != Page.Receive)
-                    Go(Page.Receive);
-                if (files == null || files.Length != 1)
-                {
-                    Message("请一次放入一个文件", true);
-                    return;
-                }
-
-                LoadFile(files[0]);
+                DropFiles(e.Data.GetData(DataFormats.FileDrop) as string[]);
             };
         }
 
-        void ShowEditor(bool receive)
+        internal void DropFiles(string[] files)
         {
-            var data = Editor;
-            if (!receive && state.Connected && state.Active >= 1 && state.Active <= 3 && (data.Title == "" || (!data.Ready && draftKey != state.Key + "." + state.Active)))
+            if (!Open) return;
+            if (files == null || files.Length != 1 || string.IsNullOrWhiteSpace(files[0]))
             {
-                draftKey = state.Key + "." + state.Active;
-                string alias = settings.Name(state.Key, state.Active);
-                data.Title = string.IsNullOrEmpty(alias) ? "DX1 II · EQ" + state.Active : alias;
-            }
-
-            ui.ShortLink(receive ? "浏览社区" : "我的分享");
-            if (!receive)
-            {
-                var publish = Components.ActionButton("在 TOPPING Home 发布", OpenPublish, "DataButton", Components.LinkIcon);
-                publish.SetResourceReference(Button.ForegroundProperty, "Accent");
-                publish.Margin = new Thickness(0, 3, 0, 0);
-                ui.Rows.Children.Add(publish);
-                ui.Note("在官网点击「分享到社区」，再粘贴分享码。");
-                ui.Caption("卡片标题");
-                var title = ui.Input("卡片标题", data.Title, 30);
-                title.TextChanged += (s, e) => data.Title = title.Text;
-                ui.Rows.Children.Add(title);
-            }
-
-            ui.Caption("分享码或官方链接");
-            var entry = new DockPanel();
-            var paste = Components.ActionButton("粘贴", PasteShare, "DataButton");
-            paste.Margin = new Thickness(7, 0, 0, 0);
-            paste.Width = 58;
-            DockPanel.SetDock(paste, Dock.Right);
-            entry.Children.Add(paste);
-            rawBox = ui.Input("分享码或官方链接", data.Raw.Replace("\r", " ").Replace("\n", " "), 4096);
-            rawBox.TextChanged += (s, e) =>
-            {
-                data.Raw = rawBox.Text;
-                note = "";
-                if (receive && data.Raw.Length > 0)
-                {
-                    data.Peq = null;
-                    data.Title = "";
-                }
-
-                UpdateDraft();
-                Render();
-            };
-            rawBox.PreviewKeyDown += (s, e) =>
-            {
-                if (e.Key == Key.Enter && submit != null && submit.IsEnabled)
-                {
-                    e.Handled = true;
-                    ContinueDraft();
-                }
-
-                if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control)
-                {
-                    e.Handled = true;
-                    PasteShare();
-                }
-            };
-            entry.Children.Add(rawBox);
-            ui.Rows.Children.Add(entry);
-            details = Components.Line("", "Muted", 12);
-            details.Margin = new Thickness(3, 6, 3, 3);
-            details.TextWrapping = TextWrapping.Wrap;
-            details.LineHeight = 18;
-            ui.Rows.Children.Add(details);
-            var file = Components.ActionButton("选取图片或 TXT", BrowseShare, "DataButton", Components.FolderIcon);
-            var clear = Components.ActionButton("清空", ClearDraft, "Base");
-            clear.HorizontalContentAlignment = HorizontalAlignment.Center;
-            clear.Width = 58;
-            clear.Margin = new Thickness(7, 0, 0, 0);
-            var files = new DockPanel
-            {
-                Margin = new Thickness(0, 4, 0, 0)
-            };
-            DockPanel.SetDock(clear, Dock.Right);
-            files.Children.Add(clear);
-            files.Children.Add(file);
-            ui.Rows.Children.Add(files);
-            submit = ui.Primary(receive ? "在官方页面导入" : "生成分享卡片", ContinueDraft);
-            UpdateDraft();
-        }
-
-        void ClearDraft()
-        {
-            var draft = Editor;
-            draft.Raw = "";
-            draft.Peq = null;
-            draft.Title = "";
-            Go(page, backPage);
-        }
-
-        void UpdateDraft()
-        {
-            if (submit == null || details == null)
+                RejectReplacement(Lang.T("请一次放入一个文件。"));
                 return;
-            var draft = Editor;
-            var entry = draft.Entry;
-            bool receiving = page == Page.Receive;
-            var file = draft.Peq;
-            bool mismatch = draft.Raw.Trim() != "" && !entry.Valid;
-            string label = !receiving ? "生成分享卡片" : file != null ? "预览 EQ 参数" : entry.Link != "" ? "打开官方分享" : "复制分享码并打开官网";
-            submit.Content = Components.WithGlyph(label, receiving && file == null ? Components.LinkIcon : Components.PhotoIcon);
-            AutomationProperties.SetName(submit, label);
-            submit.IsEnabled = !loading && draft.Ready;
-            string summary = "可拖入分享卡片或 PEQ 文本文件。";
-            if (mismatch)
-                summary = entry.Error;
-            else if (entry.Valid)
-            {
-                summary = entry.Code != "" ? "已识别分享码  " + entry.Code : "已识别 TOPPING Home 链接";
-                if (receiving && entry.Link == "")
-                    summary += "\n在官网选择「导入 → 分享码导入」。";
             }
-
-            if (file != null && !mismatch)
-            {
-                string f = file.Count + " 段  ·  前级 " + file.Preamp.ToString("0.##", CultureInfo.InvariantCulture) + " dB";
-                summary = entry.Valid ? summary + "\n附加曲线  ·  " + f : "已读取 PEQ  ·  " + f;
-            }
-
-            details.Text = loading ? "正在读取…" : summary;
-            details.SetResourceReference(TextBlock.ForegroundProperty, mismatch ? "Warn" : entry.Valid || file != null ? "Secondary" : "Muted");
+            FileInput(files[0]);
         }
 
-        void OpenPublish()
+        void Info(string message,bool warning=false)
         {
-            Launch(Product.Home);
-        }
-
-        void ContinueDraft()
-        {
-            if (!Editor.Ready || loading)
-                return;
-            if (page == Page.Share || Editor.Peq != null)
+            if (status == null) return;
+            status.Text = message;
+            Ui.Colorize(status,TextBlock.ForegroundProperty,warning ? "Danger" : "Ok");
+            status.Visibility = message == "" ? Visibility.Collapsed : Visibility.Visible;
+            if (Open) Sheet.Fit();
+            System.Windows.Automation.AutomationProperties.SetName(status,message);
+            if (status.IsLoaded)
             {
-                try
-                {
-                    card = new Poster(skin).Render(Editor.Name, Editor.Entry, Editor.Peq);
-                    Go(Page.Card, page);
-                }
-                catch (Exception)
-                {
-                    Message("无法生成卡片，请检查分享内容", true);
-                }
+                var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(status)
+                    ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(status);
+                if (peer != null) peer.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
             }
-            else
-                OpenOfficial(Editor.Entry);
         }
 
-        void OpenOfficial(OfficialShare entry)
+        void Pick()
         {
-            if (!entry.Valid)
-                return;
-            if (entry.Link == "")
-            {
-                try
-                {
-                    desktop.Copy(entry.Code);
-                }
-                catch
-                {
-                    Message("复制失败，请重新尝试", true);
-                    return;
-                }
-
-                Message("分享码已复制");
-            }
-
-            Launch(entry.Target);
-        }
-
-        void BrowseShare()
-        {
-            if (loading)
-                return;
+            if (Loading) return;
             try
             {
                 string file = desktop.Browse();
-                if (file != null)
-                    LoadFile(file);
+                if (file != null) FileInput(file);
             }
-            catch (Exception)
-            {
-                Message("无法打开文件选择器", true);
-            }
+            catch (Exception) { RejectReplacement(Lang.T("无法打开文件选择器，请拖入文件。")); }
         }
 
-        void LoadFile(string file)
+        internal void FileInput(string file)
         {
-            ReadShare(() => PresetSource.Load(file));
+            if (ShareImage.SupportedImage(file) && Page != SharePage.Receive) Navigate(SharePage.Receive);
+            if (Page == SharePage.Official) Navigate(SharePage.File);
+            bool isTxt = string.Equals(Path.GetExtension(file),".txt",StringComparison.OrdinalIgnoreCase);
+            Read(() => PresetSource.Load(file),isTxt,file);
         }
 
-        void PasteShare()
+        internal void Paste()
         {
-            if (loading)
-                return;
-            try
-            {
-                ReadShare(desktop.Paste());
-            }
-            catch (Exception)
-            {
-                Message("无法读取剪贴板，请重试", true);
-            }
+            if (Loading) return;
+            try { Read(desktop.Paste()); }
+            catch (Exception) { RejectReplacement(Lang.T("剪贴板暂不可用。请直接选择文件或手动粘贴。")); }
         }
 
-        async void ReadShare(Func<PresetSource> action)
+        void BeginReplacement(bool keepTyped)
         {
-            if (loading)
-                return;
-            int id = ++importGeneration;
-            loading = true;
-            UpdateDraft();
-            try
+            Interrupt();
+            if (Page == SharePage.Official) officialInput = "";
+            if (Page == SharePage.Receive && !keepTyped) receiveInput = "";
+            ClearResult();
+        }
+
+        // A failed replacement must retire both the visible draft and any in-flight read.
+        // Cancelling the file picker never starts a replacement.
+        void RejectReplacement(string message)
+        {
+            BeginReplacement(false);
+            failure = message;
+            Draw();
+        }
+
+        void Read(Func<PresetSource> fetch,bool txtOnly=false,string filename=null,bool keepTyped=false)
+        {
+            if (!Open) return;
+            BeginReplacement(keepTyped);
+            int id = generation;
+            Loading = true;
+            Draw();
+            Task.Run(() =>
             {
-                var input = await Task.Run(action);
-                if (id != importGeneration || closed)
-                    return;
-                ApplyInput(input);
-            }
-            catch (Exception ex)
-            {
-                if (id != importGeneration || closed)
-                    return;
-                string error = ex.GetType() == typeof(FormatException) ? ex.Message : "无法读取，请使用原图或导出的 TXT 文件";
-                // A failed import must not leave the previous incoming draft active.
-                if (page == Page.Receive)
-                    ClearDraft();
-                Message(error, true);
-            }
-            finally
-            {
-                if (id == importGeneration && !closed)
+                ShareData value = null;
+                string message = null;
+                BitmapSource thumbnail = null;
+                try { value = new ShareData(fetch(),txtOnly); }
+                catch (Exception ex)
                 {
-                    loading = false;
-                    UpdateDraft();
-                    Render();
+                    message = ex is FormatException ? ex.Message :
+                        IsComponentFailure(ex) ? MissingComponent : Lang.T("无法读取这份内容，请改用原图或 TXT。");
+                    if (filename != null && ShareImage.SupportedImage(filename))
+                    {
+                        try { thumbnail = ShareImage.Thumbnail(filename); } catch (Exception) { }
+                    }
                 }
-            }
-        }
-
-        internal void ApplyInput(PresetSource input)
-        {
-            if (page != Page.Receive && page != Page.Share)
-                Go(Page.Receive);
-            var data = Editor;
-            if (page == Page.Receive)
-            {
-                var fresh = new ShareDraft();
-                fresh.Set(input);
-                data.Raw = fresh.Raw;
-                data.Title = fresh.Title;
-                data.Peq = fresh.Peq;
-            }
-            else
-                data.Set(input);
-            Go(page, backPage);
-        }
-
-        void ShowCard()
-        {
-            var draft = Editor;
-            if (card == null || !draft.Ready)
-            {
-                Go(Page.Share);
-                return;
-            }
-
-            var image = new Image
-            {
-                Source = card,
-                Stretch = Stretch.Uniform,
-                Width = 300,
-                Height = card.PixelHeight * 300.0 / card.PixelWidth,
-                Margin = new Thickness(0, 3, 0, 4)
-            };
-            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-            AutomationProperties.SetName(image, "EQ 分享卡片 " + draft.Name);
-            ui.Rows.Children.Add(image);
-            var copy = Components.ActionButton("复制图片", () => CopyShare(true), "Primary", Components.CopyIcon);
-            var save = Components.ActionButton("保存图片", () => SaveShare(false), "DataButton", Components.ImportIcon);
-            ui.Rows.Children.Add(Components.Pair(copy, save, 5));
-            if (draft.Peq != null)
-            {
-                ui.Rows.Children.Add(Components.Pair(Components.ActionButton(draft.Entry.Valid ? "复制文案" : "复制参数", () => CopyShare(false)), Components.ActionButton("另存 TXT", () => SaveShare(true)), 6));
-                ui.ShortLink("官方导入");
-                if (draft.Entry.Valid)
-                    ui.Note("二维码指向官方分享，曲线来自所选 TXT。");
-                if (draft.Peq.Curve(800).Max() > 0.05)
+                if (!dispatcher.HasShutdownStarted) dispatcher.BeginInvoke(new Action(() =>
                 {
-                    note = "曲线高于 0 dB，导入前请检查前级增益。";
-                    noteWarning = true;
-                }
+                    if (id != generation || !Open) return;
+                    Loading = false;
+                    if (value == null) { Fail(message,thumbnail); return; }
+                    Accept(value);
+                }));
+            });
+        }
+
+        void ClearResult()
+        {
+            failure = "";
+            failureImage = null;
+            chat = showInstructions = allBands = false;
+            if (Page == SharePage.Receive) received = null;
+            else if (Page == SharePage.File) { FinishCard(); outgoing = null; }
+            else reference = null;
+            card = compressed = null;
+        }
+
+        void Fail(string message,BitmapSource image = null)
+        {
+            ClearResult();
+            failure = message ?? Lang.T("请检查输入。");
+            failureImage = image;
+            Draw();
+        }
+
+        void Accept(ShareData input)
+        {
+            ClearResult();
+            if (Page == SharePage.Receive)
+            {
+                received = input;
+                receiveInput = "";
+            }
+            else if (input.IsPreset)
+            {
+                Page = SharePage.File;
+                outgoing = input;
+                title = input.HasFileName ? input.Name : Lang.T("我的预设");
+                note = "";
             }
             else
             {
-                ui.Choice("复制分享文案", () => CopyShare(false), "含官方入口");
+                Page = SharePage.Official;
+                reference = input;
+                officialInput = input.Raw;
+            }
+            Draw();
+        }
+
+        void ParseReceive()
+        {
+            string raw = receiveInput;
+            Read(() => new PresetSource("",raw),keepTyped:true);
+        }
+
+        void CopyText(string value)
+        {
+            try { desktop.Copy(value); Info(Lang.T("已复制。")); }
+            catch (Exception) { Info(Lang.T("剪贴板暂不可用，请重试。"),true); }
+        }
+
+        void CopyImage()
+        {
+            if (card == null) return;
+            try { desktop.CopyPicture(card); Info(Lang.T("已复制图片")); }
+            catch (Exception) { Info(Lang.T("复制失败。可以直接保存原图。"),true); }
+        }
+
+        void Save(string name, PeqFile data = null)
+        {
+            if (data == null && card == null) return;
+            try
+            {
+                bool txt = data != null;
+                byte[] bytes = txt ? Encoding.ASCII.GetBytes(data.ToText()) : Poster.Encode(card);
+                if (desktop.SaveFile(name,txt ? "txt" : "png",bytes))
+                    Info(txt ? Lang.T("已保存 TXT") : Lang.T("已保存 PNG"));
+            }
+            catch (Exception) { Info(Lang.T("保存失败，请检查文件名和目标文件夹。"),true); }
+        }
+
+        void Launch(string path)
+        {
+            try { desktop.Open(path); }
+            catch (Exception) { Info(Lang.T("浏览器未能打开，请检查默认应用。"),true); }
+        }
+
+        void OpenOfficial(ShareData data)
+        {
+            if (data.IsPreset || data.IsLink) { Launch(data.IsPreset ? Product.Home : data.Entry.Link); return; }
+            try { desktop.Copy(data.Entry.Code); }
+            catch (Exception) { Info(Lang.T("复制失败。请手动复制分享码。"),true); return; }
+            Info(Lang.T("已复制 8 位分享码，在 TOPPING Home 里选择「分享码导入」。"));
+            Launch(Product.Home);
+        }
+
+        void SchedulePreview()
+        {
+            previewDelay.Stop();
+            failure = "";
+            SetCard(null);
+            Info("");
+            if (Page == SharePage.Official)
+            {
+                reference = null;
+                if (officialInput.Trim().Length == 0) return;
+                var share = OfficialShare.Parse(officialInput);
+                if (!share.Valid) { Info(share.Error,true); return; }
+                reference = new ShareData(share);
+            }
+            previewDelay.Start();
+        }
+
+        void SetCard(BitmapSource bitmap)
+        {
+            card = bitmap;
+            compressed = null;
+            if (preview != null) preview.Source = bitmap;
+            foreach (var b in new[]{save,copy,chatButton}) if (b != null) b.IsEnabled = bitmap != null;
+            if (chatPreview != null)
+            {
+                if (bitmap != null) compressed = ShareImage.ChatCopy(bitmap);
+                chatPreview.Source = compressed;
+                chatCaption.Text = string.IsNullOrWhiteSpace(title) ? Lang.T("未命名预设") : title.Trim();
+                if (note.Trim().Length > 0) chatCaption.Text += " · " + note.Trim();
             }
         }
 
-        void CopyShare(bool asImage)
+        static string MissingComponent { get { return Lang.T("二维码组件不可用，请完整解压程序包。"); } }
+
+        static bool IsComponentFailure(Exception ex)
         {
-            try
-            {
-                if (asImage)
-                    desktop.CopyPicture(card);
-                else
-                    desktop.Copy(Editor.CopyText());
-                Message(asImage ? "已复制卡片，可直接粘贴发送" : "已复制");
-            }
-            catch (Exception)
-            {
-                Message("剪贴板暂不可用，请重试", true);
-            }
+            return ex is FileLoadException || ex is BadImageFormatException || ex is TypeLoadException ||
+                (ex is FileNotFoundException && ex.Message.IndexOf("zxing",StringComparison.OrdinalIgnoreCase)>=0);
         }
 
-        void SaveShare(bool asText)
+        static string PreviewProblem(Exception ex)
         {
+            return IsComponentFailure(ex) ? MissingComponent : Lang.T("无法生成卡片预览，请检查分享码或 TXT。");
+        }
+
+        void RenderPreview()
+        {
+            if (Page == SharePage.Receive || !Open) return;
+            var input = Page == SharePage.File ? outgoing : reference;
+            if (input == null) { SetCard(null); return; }
             try
             {
-                var draft = Editor;
-                byte[] bytes = asText ? Encoding.ASCII.GetBytes(draft.Peq.ToText()) : Poster.Encode(card);
-                if (desktop.SaveFile(draft.Name, asText ? "txt" : "png", bytes))
-                    Message(asText ? "已保存 TXT，可在官网导入" : "已保存图片");
+                SetCard(new Poster(theme.Common).Render(title,note,input.Entry,input.Peq));
             }
-            catch (Exception)
-            {
-                Message("保存失败，请更换目录或检查文件名", true);
-            }
+            catch (Exception ex) { SetCard(null); Info(PreviewProblem(ex),true); }
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 
@@ -11,9 +12,16 @@ namespace PocketEQ
     {
         internal readonly string Key;
         internal readonly string Path;
-        internal Unit(string path)
+        internal readonly string Port;
+        // Display only USB hops. Never present an interface path or a serial as a port number.
+        static readonly Regex UsbHop = new Regex(@"(?:^|#)USB\(([0-9]{1,3})\)",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        internal Unit(string path, string locationPaths = "")
         {
             Path = path;
+            var first = (locationPaths ?? "").Split('\0')[0];
+            var hops = UsbHop.Matches(first).Cast<Match>().Select(m => m.Groups[1].Value);
+            Port = string.Join(".",hops);
             // One local key per Windows HID interface. No serial number or raw path is persisted.
             using (var sha = SHA256.Create())
                 Key = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(path.ToUpperInvariant())), 0, 12).Replace("-", "");
@@ -28,12 +36,16 @@ namespace PocketEQ
         }
     }
 
+    internal enum ReadError { None, Missing, Busy, Timeout, Failed }
+
     internal sealed class Snapshot
     {
         internal List<Unit> Found = new List<Unit>();
         internal Unit Unit;
         internal int Active = -1;
-        internal string Error = "";
+        string reason="";
+        internal string Error { get { return Lang.T(reason); } set { reason=value; } }
+        internal ReadError Fault;
         internal bool Connected
         {
             get
@@ -64,6 +76,9 @@ namespace PocketEQ
     {
         internal readonly string Key;
         internal readonly int From, Destination;
+        volatile bool withdrawn;
+        internal bool Withdrawn { get { return withdrawn; } }
+        internal void Withdraw() { withdrawn=true; }
         internal Request(Snapshot shown, int destination)
         {
             if (!shown.Connected || destination < 0 || destination > 3)
@@ -75,7 +90,7 @@ namespace PocketEQ
 
         internal bool Matches(Snapshot now)
         {
-            return now.Connected && Key == now.Key && (Destination != 0 || From == now.Active);
+            return !withdrawn && now.Connected && Key == now.Key && From == now.Active;
         }
     }
 
@@ -125,14 +140,17 @@ namespace PocketEQ
             bus = b;
         }
 
-        internal Snapshot Inspect(string chosen, Request request = null)
+        internal Snapshot Inspect(string chosen, Request request = null, bool presenceOnly = false)
         {
             var result = new Snapshot();
             try
             {
                 result.Found = bus.Enumerate();
+                if (presenceOnly)
+                    return result;
                 if (result.Found.Count == 0)
                 {
+                    result.Fault = ReadError.Missing;
                     result.Error = "请用 USB 数据线连接 DX1 II";
                     return result;
                 }
@@ -144,11 +162,12 @@ namespace PocketEQ
                     result.Unit = result.Found[0];
                 if (result.Unit == null)
                 {
+                    if (chosen != null) result.Fault = ReadError.Missing;
                     result.Error = chosen == null ? "请在上方选择设备" : "原设备已断开，请重新选择";
                     return result;
                 }
 
-                if (request != null && request.Key != result.Unit.Key)
+                if (request != null && (request.Withdrawn || request.Key != result.Unit.Key))
                 {
                     result.Error = "设备已变更，已取消切换";
                     return result;
@@ -160,21 +179,38 @@ namespace PocketEQ
             }
             catch (DeviceMissing ex)
             {
+                result.Fault = ReadError.Failed;
                 result.Error = ex.Message;
             }
             catch (Win32Exception ex)
             {
-                result.Error = ex.NativeErrorCode == 5 || ex.NativeErrorCode == 32 ? "USB 被占用，请关闭其他控制程序" : "连接中断，正在重连";
+                bool denied = ex.NativeErrorCode == 5 || ex.NativeErrorCode == 32 || ex.NativeErrorCode == 33;
+                result.Fault = denied ? ReadError.Busy : ReadError.Failed;
+                result.Error = denied ? "USB 接口被占用或无法访问" : "连接中断，请检查 USB 数据线";
             }
             catch (TimeoutException)
             {
-                result.Error = "设备未响应，正在重连";
+                result.Fault = ReadError.Timeout;
+                result.Error = "耳放未在规定时间内响应";
             }
             catch (Exception)
             {
-                result.Error = "读取失败，请重新插拔 USB";
+                result.Fault = ReadError.Failed;
+                result.Error = "读取失败，请检查 USB 连接";
             }
 
+            // The Windows device list can change while a request is in flight.
+            // Re-enumerating never opens the replacement's control endpoint for writing.
+            if (request != null && !result.Connected)
+            {
+                try
+                {
+                    result.Found = bus.Enumerate();
+                    if (!result.Found.Any(u => u.Key == request.Key))
+                        result.Fault = ReadError.Missing;
+                }
+                catch (Exception) { /* Preserve the original failure. */ }
+            }
             return result;
         }
     }

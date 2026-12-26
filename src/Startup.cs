@@ -10,15 +10,17 @@ namespace PocketEQ
         void Remove();
     }
 
-    // Only ever manage our own per-user entry. Logon execution never rewrites it.
+    // Startup and settings reads never register the app or redirect another copy.
+    // Only an explicit action in Settings may change our per-user entry.
     internal sealed class Startup
     {
         readonly IStartupStore store;
         readonly Prefs prefs;
         readonly string path;
         internal bool Enabled { get; private set; }
-        internal string Error { get; private set; }
-        internal bool FirstUse { get; private set; }
+        string reason="";
+        internal string Error { get { return Lang.T(reason); } private set { reason=value; } }
+        internal bool OtherCopy { get; private set; }
 
         internal Startup(IStartupStore storage, Prefs preferences, string executable)
         {
@@ -29,7 +31,7 @@ namespace PocketEQ
 
         internal static string Command(string exe)
         {
-            if (string.IsNullOrWhiteSpace(exe) || !Path.IsPathRooted(exe) || exe.IndexOf('"') >= 0 || !string.Equals(Path.GetFileName(exe), "PocketEQ.exe", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(exe) || !Path.IsPathRooted(exe) || exe.IndexOf('"') >= 0 || !string.Equals(Path.GetFileName(exe), Product.Exe, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Invalid application location");
             string cmd = "\"" + exe + "\" --tray";
             if (cmd.Length > 260)
@@ -46,54 +48,34 @@ namespace PocketEQ
             int end = value.IndexOf('"', 1);
             if (end != value.Length - 8)
                 return false;
-            return string.Equals(Path.GetFileName(value.Substring(1, end - 1)), "PocketEQ.exe", StringComparison.OrdinalIgnoreCase);
+            string location = value.Substring(1, end - 1);
+            if (!Path.IsPathRooted(location)) return false;
+            string name = Path.GetFileName(location);
+            return string.Equals(name, "PocketEQ.exe", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(name, "BSide.exe", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(name, Product.Exe, StringComparison.OrdinalIgnoreCase);
         }
 
-        internal void Initialize(bool fromLogon)
+        bool Inspect(string value)
+        {
+            Enabled=OtherCopy=false;
+            if (!Owned(value))
+            {
+                Error="启动项名称已被占用";
+                return false;
+            }
+            Enabled=!string.IsNullOrEmpty(value);
+            OtherCopy=Enabled && !string.Equals(value,"\""+path+"\" --tray",StringComparison.OrdinalIgnoreCase);
+            return true;
+        }
+
+        internal void Refresh()
         {
             Error = "";
-            try
-            {
-                string found = store.Read();
-                if (!Owned(found))
-                {
-                    Error = "启动项名称已被占用";
-                    return;
-                }
-
-                Enabled = !string.IsNullOrEmpty(found);
-                if (fromLogon)
-                    return;
-                FirstUse = !prefs.LaunchAtLogin.HasValue;
-                if (prefs.LaunchAtLogin == false)
-                {
-                    if (Enabled)
-                        Set(false);
-                    return;
-                }
-
-                // A missing key after an earlier successful setup may be an explicit user choice in Windows.
-                if (prefs.LaunchAtLogin == true && !Enabled)
-                {
-                    prefs.LaunchAtLogin = false;
-                    prefs.Save();
-                    return;
-                }
-
-                if (!string.Equals(found, Command(path), StringComparison.OrdinalIgnoreCase))
-                    Set(true);
-                else if (!prefs.LaunchAtLogin.HasValue)
-                {
-                    prefs.LaunchAtLogin = true;
-                    prefs.Save();
-                }
-            }
-            catch (PathTooLongException)
-            {
-                Error = "请移至较短路径后开启";
-            }
+            try { Inspect(store.Read()); }
             catch (Exception)
             {
+                Enabled=OtherCopy=false;
                 Error = "无法读取 Windows 启动项";
             }
         }
@@ -104,21 +86,17 @@ namespace PocketEQ
             try
             {
                 string found = store.Read();
-                if (!Owned(found))
-                {
-                    Error = "启动项名称已被占用";
-                    Enabled = false;
-                    return;
-                }
+                if (!Inspect(found)) return;
 
                 string expected = want ? Command(path) : null;
-                if (want)
-                    store.Write(expected);
-                else if (!string.IsNullOrEmpty(found))
-                    store.Remove();
+                if (!string.Equals(expected,found,StringComparison.OrdinalIgnoreCase))
+                {
+                    if (want) store.Write(expected);
+                    else if (!string.IsNullOrEmpty(found)) store.Remove();
+                }
                 string actual = store.Read();
-                Enabled = !string.IsNullOrEmpty(actual) && Owned(actual);
-                if (!string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase))
+                if (!Inspect(actual)) return;
+                if (want!=Enabled || OtherCopy)
                 {
                     Error = "启动项未生效，请重试";
                     return;
@@ -134,6 +112,7 @@ namespace PocketEQ
             }
             catch (Exception)
             {
+                Refresh();
                 Error = "无法修改 Windows 启动项";
             }
         }

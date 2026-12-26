@@ -1,72 +1,36 @@
-// Original web listening examples. Each band is [Hz, gain in dB, Q].
+// Each band is [frequency in Hz, gain in dB, Q, type].
+// The three profiles and Flat are level-matched on the bundled demo.
 const tunings = [
   {
     "name": "Vocal",
+    "gain": -6.4,
     "bands": [
-      [
-        125,
-        -2.8,
-        0.7
-      ],
-      [
-        1800,
-        3.6,
-        0.72
-      ],
-      [
-        6800,
-        -1.4,
-        0.9
-      ]
-    ],
-    "gain": -5.6
+      [135, -0.7, 0.7, "LSC"],
+      [340, -0.8, 0.9, "PK"],
+      [1750, 3, 0.9, "PK"],
+      [5500, -1.5, 0.7, "HSC"]
+    ]
   },
   {
     "name": "Live",
+    "gain": -7.8,
     "bands": [
-      [
-        78,
-        1.8,
-        0.8
-      ],
-      [
-        480,
-        -2.0,
-        0.78
-      ],
-      [
-        7250,
-        3.8,
-        0.72
-      ]
-    ],
-    "gain": -7.3
+      [105, 3.3, 0.7, "LSC"],
+      [430, -1.6, 0.75, "PK"],
+      [3700, 1.2, 1, "PK"],
+      [6200, 3, 0.7, "HSC"]
+    ]
   },
   {
     "name": "Warm",
+    "gain": -7.1,
     "bands": [
-      [
-        112,
-        4.2,
-        0.8
-      ],
-      [
-        2200,
-        -2.4,
-        0.84
-      ],
-      [
-        8100,
-        -2.2,
-        0.76
-      ]
-    ],
-    "gain": -9.0
+      [100, -1.5, 0.95, "PK"],
+      [300, 3.2, 1, "PK"],
+      [840, 0.9, 0.8, "PK"],
+      [3100, -1.4, 0.7, "HSC"]
+    ]
   },
-  {
-    "name": "Flat",
-    "bands": [],
-    "gain": -6.6
-  }
+  {"name": "Flat", "gain": -6.6, "bands": []}
 ];
 if (typeof module !== "undefined") module.exports = tunings;

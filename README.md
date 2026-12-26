@@ -1,78 +1,63 @@
-<p>
-  <a href="https://bygaogao.github.io/pocket-eq/film.html">
-    <picture>
-      <source media="(max-width: 639px)" srcset="assets/cover-en-compact.png">
-      <img src="assets/cover.png" alt="Pocket EQ. One track. Three tunings. Watch the 24-second film.">
-    </picture>
-  </a>
-</p>
+# ToneDeck · 音色盘
 
-**English** · [简体中文](README.zh-CN.md) · [Film 00:24 ↗](https://bygaogao.github.io/pocket-eq/film.html) · [Listening demo ↗](https://bygaogao.github.io/pocket-eq/)<br>
-[Download for Windows](https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip) · [Set up](#install) · [Share an EQ](#share) · [Build](#build) · [Release notes](CHANGELOG.md)
+[简体中文](README.zh-CN.md) · [Releases](https://github.com/bygaogao/pocket-eq/releases) · [Player](https://bygaogao.github.io/pocket-eq/) · [Guide](src/Guide.en.txt) · [Changes](CHANGELOG.md)
 
-# Can you switch EQ before the chorus ends?
+![ToneDeck with Live selected on the desktop and in the mini bar](docs/share-en.png)
 
-**Right-click the tray icon. Pick a slot. Keep listening.**
+Switch EQ1, EQ2 and EQ3 on a **TOPPING DX1 II** from the Windows tray. The EQ editor, preset library and listening player also work without a DAC.
 
-Pocket EQ puts the three presets already stored on your TOPPING DX1 II within reach of your mouse. The highlighted row follows the slot reported by the device. Give each slot a name you recognize, then shrink the widget to a single row.
+## Start with a track
 
-<p>
-  <a href="https://bygaogao.github.io/pocket-eq/#listen">
-    <picture>
-      <source media="(max-width: 639px) and (prefers-reduced-motion: reduce)" srcset="assets/switch-en-compact.png">
-      <source media="(prefers-reduced-motion: reduce)" srcset="assets/switch-en.png">
-      <source media="(max-width: 639px)" srcset="assets/switch-en-compact.gif">
-      <img src="assets/switch-en.gif" alt="The selection switches between three example presets. The chart shows each curve before its level trim.">
-    </picture>
-  </a>
-</p>
+Open a standalone `player-en.html` release asset or the [English player](docs/index.html) in a browser. From a source checkout, keep the `docs` folder together. Press Play or choose a local audio file. Playback starts on request. Audio, imported settings and ABX answers stay in the browser.
 
-[Try it in the browser](https://bygaogao.github.io/pocket-eq/#listen). Hear the same passage with **Vocal**, **Live** and **Warm**, or choose a track from your device. The demo uses Web Audio. It never connects to your DAC or uploads your track. The examples are available as [cards and TXT files](https://bygaogao.github.io/pocket-eq/#share).
+Try the same passage in all three slots. **Vocal** brings the singer forward. **Live** emphasizes the kick and cymbals. **Warm** adds body to the lower mids and softens the highs.
 
-<a id="install"></a>
-## Set up in a minute
+- **Compare** with 1, 2, 3 and 0. Backspace returns to the previous setting. Click Loop twice to repeat a passage across switches.
+- **Tune** adjusts the preamp or an enabled band. Step by 0.5 dB, move the slider by 0.1 dB or listen to the original. Done keeps edits in the current tab. While tuning, use Save TXT or Ctrl+S (⌘S on Mac). The page asks for confirmation on exit if you have edits left to export and your browser allows prompts.
+- **ABX test** compares the two most recently selected sounds. X is randomly assigned in each of five trials. Match preamps uses the lower effective preamp. Filtering can still change perceived loudness.
 
-**Windows 10 or 11** · .NET Framework 4.8 · **DX1 II only** · Simplified Chinese interface
+The examples use a −6.6 dB unfiltered reference. In the editor preview, Flat follows the opening draft’s effective preamp up to −1 dB. A separate trim can reduce playback peaks without editing the file. Any device EQ also affects what you hear.
 
-1. Quit any older version. [Download the Windows ZIP](https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip), extract the whole folder to a permanent location and launch `PocketEQ.exe`. This beta is unsigned. [SHA-256 checksum](https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/SHA256SUMS.txt)
-2. Connect the DX1 II by USB. If more than one is present, click the device badge to choose. Start at low volume. Presets can differ in loudness.
-3. Select **EQ1**, **EQ2** or **EQ3**. With the widget in focus you can also press **1**, **2** or **3**. The app reads back the selected slot without changing the volume or gain controls.
+## Use the Windows app
 
-**Sign-in startup is on by default.** At your next Windows sign-in, Pocket EQ starts in the tray. Toggle **开机启动** in the menu or tray to opt out. To remove it, disable startup, choose **退出**, then delete the extracted folder.
+**0.11.0 Beta 3** targets Windows 10 and 11 with .NET Framework 4.8. This build is unsigned. Choose the matching Windows ZIP on the [release list](https://github.com/bygaogao/pocket-eq/releases) or [build this checkout](src/README.md).
 
-| Control | What it does |
-|---|---|
-| Left-click the tray icon | Show the widget |
-| Right-click the tray icon | Switch presets, share or import an EQ, or quit |
-| Double-click empty title space | Toggle Mini mode |
-| **×** | Hide to the tray |
-| **档位名称** | Set labels on this PC. The device’s preset names stay intact |
-| **外观与皮肤** | Match Windows, choose light or dark, or load a [custom skin](src/SKINS.md) |
+1. Quit the old tray app. Extract the entire ZIP to a permanent folder and run `ToneDeck.exe`. New installations use Chinese on Chinese systems and English elsewhere. To change languages, select the gear.
+2. Connect the DX1 II by USB. If several are connected, choose one in the upper right. Select a slot. It stays highlighted once the DAC confirms the change.
+3. Use Backspace to alternate between the last two confirmed slots. Right-click the tray icon for direct access or enable the mini bar in Settings.
 
-<a id="share"></a>
-## Send the curve
+**Lower the volume or remove your headphones before bypassing EQ.** The level can jump. If a session begins in bypass, select a slot to enable EQ. An unconfirmed change requires a new read. ToneDeck never resends it automatically.
 
-**With a TOPPING code.** Publish your preset in [TOPPING Home](https://home.toppingaudio.com/peq). Paste the resulting eight-character code or supported public link into **分享 EQ** to make a card. A recipient can choose **导入分享** to copy the code and open the official import page.
+| Control | Action |
+| --- | --- |
+| 1 / 2 / 3 in the panel or tray menu | Select a slot |
+| Backspace | Switch back to the last confirmed slot |
+| F2 in the panel | Rename the focused slot locally |
+| Ctrl+V in the panel | Inspect a copied file, card, PEQ text or share code |
+| Ctrl+Alt or Ctrl+Shift with 1–4 | Optional system shortcuts for EQ1–3 and comparison |
 
-**With a file.** Drop an exported PEQ TXT file into **分享 EQ**. The PNG carries the parameters in its QR code. Drop that PNG into Pocket EQ to preview and save the TXT. When you supply both a code and a file, the QR carries the official share and the file provides the illustrated curve.
+## Edit and share
 
-Back up your destination slot first. Sign-in, publication, and writing a new preset are confirmed in TOPPING Home. Pocket EQ never publishes a preset on your behalf.
+![EQ editor showing a reference curve and ten available bands](docs/assets/images/editor-en.png)
 
-<a id="build"></a>
-## Build and verify
+Open the editor to load a TXT or a card. Drag an active point to change frequency and gain. Hold Shift when you start dragging for finer movement. Esc cancels the drag. Use Ctrl+L for the library, Ctrl+B to overlay another file and Ctrl+Enter to hear the draft in an offline browser page.
 
-From PowerShell on Windows with .NET Framework 4.8
+**Save TXT** writes a file. **Make card** creates a PNG containing a graph and QR code. A recipient can drop the card into ToneDeck to recover the settings. Try [Vocal](docs/examples/Vocal.png), [Live](docs/examples/Live.png) or [Warm](docs/examples/Warm.png). TOPPING codes and links remain separate references.
+
+Choose **Build a player** in the library to compare up to three presets in one file. Add the current draft, TXT files or preset cards. Edit the labels, arrange the order and choose **Save HTML**. The standalone player includes the selected settings, the display labels and the demo recording. Source filenames and local tracks stay out of the export.
+
+The desktop controls switch the existing hardware slots and PEQ bypass. The editor works on local files. To apply a new filter set, choose the target and back up its current configuration in [TOPPING Home](https://home.toppingaudio.com/peq). Import the TXT there and check the preamp and bands. An import can take effect immediately.
+
+## Settings and development
+
+Sign-in startup is opt-in. A previous startup path stays in place until you choose **Use this version**. Settings and saved TXT files live under `%LOCALAPPDATA%\bygaogao\ToneDeck`. Before removing a copy that starts at sign-in, disable its startup entry, then quit and delete its application folder.
+
+Build and run the isolated tests from PowerShell at the repository root.
 
 ~~~powershell
-.\src\Build.ps1 -Test
+.\src\Build.ps1 -Test -WindowTest
 ~~~
 
-The first build restores a pinned, checksum-verified ZXing.Net package. The offline checks use simulated devices and render the actual WPF controls. They skip the physical USB transport, registry startup adapter and real clipboard. [Test scope and results](tests/results.md) · [Hardware checklist](tests/README.md) · [Source layout](src/README.md)
+[Build and packaging](src/README.md) · [Testing](tests/README.md) · [Results and limits](tests/results.md) · [Custom skins](src/SKINS.md) · [Credits](docs/credits.md) · [MIT license](LICENSE)
 
-Beta 01 has not been retested on physical hardware. An earlier build switched all three slots on one DX1 II. If the device’s EQ indicator flashes, check the playback format in the [DX1 II manual](https://dl.topping.audio/um/DX1_II_V1.2_EN.pdf#page=5).
-
----
-
-Made by [不愧是高高 · @bygaogao](https://github.com/bygaogao) · [MIT](LICENSE) · [Report an issue](https://github.com/bygaogao/pocket-eq/issues/new/choose)
-
-An independent community project for the TOPPING DX1 II. [Third-party notices](src/Notices.txt) · [DM Sans license](docs/OFL.txt)
+Previously [Pocket EQ](https://github.com/bygaogao/pocket-eq/releases/tag/v0.10.0-beta.1) · [@bygaogao](https://github.com/bygaogao)

@@ -7,16 +7,20 @@ using PocketEQ;
 [assembly: AssemblyCompany(Product.Author)]
 [assembly: AssemblyCopyright("© " + Product.Author)]
 [assembly: AssemblyVersion(Product.Version + ".0")]
-[assembly: AssemblyFileVersion(Product.Version + ".0")]
-[assembly: AssemblyInformationalVersion(Product.Version + "-beta.1")]
+[assembly: AssemblyFileVersion(Product.Version + "." + Product.Beta)]
+[assembly: AssemblyInformationalVersion(Product.Version + "-beta." + Product.Beta)]
 namespace PocketEQ
 {
     internal static class Product
     {
-        internal const string Name = "Pocket EQ";
-        internal const string Title = Name + " · DX1 II";
-        internal const string Version = "0.10.0";
-        internal const string DisplayVersion = Version + " Beta 1";
+        internal const string ShortName = "音色盘";
+        internal const string Brand = "ToneDeck";
+        internal const string Name = ShortName + " · " + Brand;
+        internal const string Exe = Brand + ".exe";
+        internal const string Title = Name;
+        internal const string Version = "0.11.0";
+        internal const string Beta = "3";
+        internal const string DisplayVersion = Version + " Beta " + Beta;
         internal const string Author = "不愧是高高";
         internal const string User = "bygaogao";
         internal const string Profile = "https://github.com/" + User;

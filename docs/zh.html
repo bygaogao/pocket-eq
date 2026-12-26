@@ -3,14 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Pocket EQ · 同一首歌，三种听感。</title>
-  <meta name="description" content="在 Windows 托盘切换拓品 DX1 II 的三组本地 EQ。试听示例，下载控件，把喜欢的调音做成卡片。">
-  <meta name="theme-color" content="#0c1017">
+  <title>音色盘 · ToneDeck 试听与 Windows 版</title>
+  <meta name="description" content="用自己的音乐试听三种调音。在 Windows 上切换 TOPPING DX1 II 档位，编辑十段 PEQ，分享预设卡片。">
+  <meta name="theme-color" content="#f8f4eb">
+  <meta name="referrer" content="no-referrer">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pocket EQ · 同一首歌，三种听感。">
-  <meta property="og:description" content="在 Windows 托盘切换拓品 DX1 II 的三组本地 EQ。试听示例，下载控件，把喜欢的调音做成卡片。">
+  <meta property="og:title" content="音色盘 · ToneDeck">
+  <meta property="og:description" content="选一首歌，切换人声、现场、暖厚三组预设。">
   <meta property="og:url" content="https://bygaogao.github.io/pocket-eq/zh.html">
   <meta property="og:image" content="https://bygaogao.github.io/pocket-eq/share-zh.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="音色盘主面板和桌面小条都选中现场档">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://bygaogao.github.io/pocket-eq/zh.html">
   <link rel="alternate" hreflang="en" href="https://bygaogao.github.io/pocket-eq/">
@@ -20,90 +24,301 @@
   <link rel="stylesheet" href="experience.css">
   <script defer src="tunings.js"></script>
   <script defer src="waveform.js"></script>
+  <script defer src="peq.js"></script>
+  <script defer src="bank.js"></script>
+  <script defer src="chart.js"></script>
+  <script defer src="segment.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="fine.js"></script>
   <script defer src="listen.js"></script>
 </head>
 <body>
-<a class="skip" href="#listen">跳到播放器</a>
+<a class="skip" href="#play">跳到播放按钮</a>
+<svg class="symbols" width="0" height="0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M3 15v6h18v-6"/></symbol>
+  <symbol id="switch" viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></symbol>
+  <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .8 6M4 4v6h6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="tune-icon" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.2"/><circle cx="14" cy="17" r="2.2"/></symbol>
+  <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+  <symbol id="redo-icon" viewBox="0 0 24 24"><path d="m16 4 5 5-5 5m4-5H10a6 6 0 0 0-6 6v4"/></symbol>
+  <symbol id="loop-icon" viewBox="0 0 24 24"><path d="M3 11V9a3 3 0 0 1 3-3h14m-3-3 3 3-3 3m4 4v2a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/></symbol>
+  <symbol id="menu-icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="volume-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></symbol>
+  <symbol id="volume-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6M16 15l6-6"/></symbol>
+  <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+  <symbol id="zoom" viewBox="0 0 24 24"><path d="M14 4h6v6M4 14v6h6M20 4l-6 6M4 20l6-6"/></symbol>
+  <symbol id="play-shape" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.7c0-1.3 1.4-2 2.5-1.3l12 7.3a1.5 1.5 0 0 1 0 2.6l-12 7.3c-1.1.7-2.5 0-2.5-1.3Z"/></symbol>
+  <symbol id="pause-shape" viewBox="0 0 24 24"><path stroke-width="4.2" d="M7.5 5v14m9-14v14"/></symbol>
+</svg>
 <header class="wrap top">
-  <a class="brand" href="zh.html"><img src="icon.svg" width="35" height="35" alt="">Pocket EQ</a>
-  <nav aria-label="导航">
-    <a href="#listen">试听</a><a href="#install">使用</a><a href="#share">分享</a>
+  <a class="brand" href="#listen"><img src="assets/images/mark.svg" width="46" height="46" alt="">
+    <span><strong lang="zh-CN">音色盘</strong><b lang="en">ToneDeck</b></span></a>
+  <nav id="sections" aria-label="主导航">
+    <a href="#listen" aria-current="location">试听</a>
+    <a href="#install">桌面版</a>
+    <a href="#share">预设卡片</a>
+    <a href="#faq">常见问题</a>
   </nav>
-  <div class="right"><a href="./" hreflang="en">English</a><a href="https://github.com/bygaogao/pocket-eq">GitHub <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
-</header>
-<main>
-<section class="hero wrap" id="listen">
-  <div class="lead">
-    <div class="eyebrow"><i></i> TOPPING DX1 II <span>/</span> BETA 01</div>
-    <h1>同一首歌，<br>三种听感<em>。</em></h1>
-    <p>从 Windows 托盘切换三组 EQ。音乐继续播放，喜欢的调音可以直接做成分享卡片。</p>
-    <div class="actions"><a class="button primary" href="https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>下载 Windows 版</a><a class="film-link" href="film-zh.html"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg>短片 <span>00:24</span></a></div>
-    <div class="spec">Windows 10 / 11 &nbsp; · &nbsp; .NET 4.8 &nbsp; · &nbsp; <a href="https://github.com/bygaogao/pocket-eq/releases/tag/v0.10.0-beta.1">未签名测试版</a></div>
+  <div class="right">
+    <a class="locale" href="index.html" hreflang="en" lang="en">English</a>
+    <a class="button primary small" href="https://github.com/bygaogao/pocket-eq" target="_blank" rel="noreferrer">GitHub <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+    <button id="menu" class="link-icon" type="button" aria-controls="sections" aria-expanded="false" aria-label="目录"><svg class="icon" aria-hidden="true"><use href="#menu-icon"></use></svg></button>
   </div>
-  <div class="deck" role="region" aria-label="试听示例调音">
-    <div class="deck-head"><span class="eyebrow">示例试听</span>
-      <label class="local"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>选本地音乐<input type="file" accept="audio/*" id="local"></label>
+</header>
+
+<main>
+  <section class="wrap hero" id="listen" aria-label="在线试听" data-setting="0">
+    <div class="record-area">
+      <button id="deck" class="deck" type="button" aria-label="播放" aria-pressed="false">
+        <img class="plinth" src="assets/images/plinth.svg" alt="" width="640" height="552" draggable="false">
+        <span class="record" aria-hidden="true">
+          <span class="label">
+            <svg viewBox="0 0 180 180">
+              <defs><path id="arc" d="M 20,90 A 70,70 0 0,1 160,90"/></defs>
+              <circle cx="90" cy="90" r="84"/><circle cx="90" cy="90" r="28"/>
+              <text class="arc"><textPath href="#arc" startOffset="50%">TONEDECK</textPath></text>
+              <text id="side" x="90" y="55">01</text>
+              <text x="40" y="94" class="pressing">33⅓</text>
+              <text x="140" y="94" class="pressing">LP</text>
+              <text id="label-mode" x="90" y="148">VOCAL</text>
+            </svg>
+          </span>
+          <span class="spindle"></span>
+        </span>
+        <span class="cue"><img class="arm" src="assets/images/arm.svg" alt="" width="640" height="552" draggable="false"></span>
+        <span class="lamp"></span>
+      </button>
     </div>
-    <div class="ribbon">
-      <canvas id="visual" aria-hidden="true" width="1080" height="430"></canvas>
-      <span class="kleft">20 Hz</span><span class="kright">20 kHz</span>
+
+    <div class="player">
+      <div id="controls">
+      <div class="info-line">
+        <div class="signal"><span class="led"></span><span id="mode-id">EQ 01</span><i></i><span id="band-count">4 段</span></div>
+        <div class="compare-tools">
+          <button id="previous" type="button" class="previous subtle" aria-keyshortcuts="Backspace"><svg class="icon" aria-hidden="true"><use href="#switch"></use></svg> <span>对比原声</span></button>
+          <button id="blind-start" type="button" aria-controls="blind" class="subtle" title="用当前档和上一档进行五轮 ABX 听辨">盲听</button>
+        </div>
+        <div id="fine-tools" hidden>
+          <button id="fine-reference" type="button" class="subtle" aria-pressed="false" aria-keyshortcuts="Backspace"><svg class="icon" aria-hidden="true"><use href="#switch"></use></svg> <span>听原稿</span></button>
+          <button id="fine-reset" type="button" class="subtle">还原</button>
+        </div>
+      </div>
+      <div class="title-line">
+        <h1 id="mode-name" aria-live="polite">人声</h1>
+        <div class="file-actions">
+          <button id="restore-preset" class="link-icon" type="button" aria-label="恢复这档的示例参数" title="恢复示例" hidden><svg class="icon" aria-hidden="true"><use href="#reset-icon"></use></svg></button>
+          <button type="button" id="fine-toggle" class="file-button" aria-expanded="false" aria-controls="fine"><svg class="icon" aria-hidden="true"><use href="#tune-icon"></use></svg> <span>微调</span></button>
+          <label class="file-button" id="load-preset"><svg class="icon" aria-hidden="true"><use href="#upload"></use></svg> 载入 TXT
+            <input id="preset-file" type="file" accept=".txt,text/plain" aria-label="载入 TXT 到本档试听">
+          </label>
+        </div>
+      </div>
+      <div class="parameters">
+        <span id="preamp">前级 −6.4 dB</span>
+        <span id="pad" hidden></span>
+        <span id="rate">48 kHz</span>
+      </div>
+      <figure id="chart" class="chart">
+        <svg id="graph" aria-hidden="true"></svg>
+        <input id="cursor" type="range" min="0" max="1200" step="1" value="680" aria-label="查看频率响应">
+        <output id="readout" for="cursor" aria-hidden="true" hidden></output>
+        <figcaption id="curve-description" class="sr"></figcaption>
+      </figure>
+      <div id="fine" hidden role="group" aria-label="实时微调">
+        <div class="fine-row">
+          <select id="fine-band" aria-label="微调频段"></select>
+          <div class="fine-step">
+            <button id="fine-minus" type="button" aria-label="降低 0.5 dB" title="−0.5 dB">−</button>
+            <output id="fine-db" for="fine-gain"></output>
+            <button id="fine-plus" type="button" aria-label="提高 0.5 dB" title="+0.5 dB">+</button>
+          </div>
+        </div>
+        <input id="fine-gain" type="range" min="-12" max="12" step="0.1" value="0" aria-label="增益">
+        <div class="fine-footer">
+          <div class="fine-history">
+            <button id="fine-undo" type="button" class="link-icon" aria-label="撤销" aria-keyshortcuts="Control+z Meta+z" title="撤销"><svg class="icon" aria-hidden="true"><use href="#undo-icon"></use></svg></button>
+            <button id="fine-redo" type="button" class="link-icon" aria-label="重做" aria-keyshortcuts="Control+y Meta+Shift+z" title="重做"><svg class="icon" aria-hidden="true"><use href="#redo-icon"></use></svg></button>
+          </div>
+          <button type="button" class="subtle" id="fine-margin">预留 1 dB</button>
+          <button type="button" class="file-button" id="fine-export" aria-keyshortcuts="Control+s Meta+s" title="另存 TXT · Ctrl+S"><svg class="icon" aria-hidden="true"><use href="#download"></use></svg> 另存 TXT</button>
+        </div>
+      </div>
+      <div class="presets" role="group" aria-label="试听预设">
+        <button type="button" data-mode="0" aria-pressed="true" aria-keyshortcuts="1"><kbd>1</kbd><span>人声</span></button>
+        <button type="button" data-mode="1" aria-pressed="false" aria-keyshortcuts="2"><kbd>2</kbd><span>现场</span></button>
+        <button type="button" data-mode="2" aria-pressed="false" aria-keyshortcuts="3"><kbd>3</kbd><span>暖厚</span></button>
+        <button type="button" data-mode="3" aria-pressed="false" aria-keyshortcuts="0"><kbd>0</kbd><span>原声</span></button>
+      </div>
+      <div id="replace-confirm" role="group" aria-labelledby="replace-question" hidden>
+        <span id="replace-question">替换这档的微调？</span>
+        <button type="button" class="subtle" id="replace-keep">保留</button>
+        <button type="button" class="file-button" id="replace-allow">替换</button>
+      </div>
+      <p id="preset-status" class="notice" role="status" hidden></p>
+      </div>
+      <div id="blind" hidden>
+        <div class="info-line">
+          <span class="signal" id="trial" aria-live="polite">ABX</span>
+          <button type="button" id="exit-test" class="subtle">退出盲听 <svg class="icon" aria-hidden="true"><use href="#close"></use></svg></button>
+        </div>
+        <div id="blind-round">
+          <h1>X 是哪一档？</h1>
+          <div class="samples" role="group" aria-label="切换 A、B 和 X">
+            <button type="button" data-sample="A" id="sample-A" aria-keyshortcuts="A" aria-pressed="true"><b>A</b><span></span></button>
+            <button type="button" data-sample="B" id="sample-B" aria-keyshortcuts="B" aria-pressed="false"><b>B</b><span></span></button>
+            <button type="button" data-sample="X" id="sample-X" aria-keyshortcuts="X" aria-pressed="false"><b>X</b><span>待辨认</span></button>
+          </div>
+          <div class="trial-note">
+            <span id="instruction">播放后切换 A、B 和 X，再作答。</span>
+            <button type="button" id="same-preamp" aria-pressed="false" title="两档都用其中较低的前级，首轮作答前可调整">统一前级</button>
+          </div>
+          <div class="answers">
+            <button type="button" id="answer-A" disabled>选 A</button>
+            <button type="button" id="answer-B" disabled>选 B</button>
+          </div>
+        </div>
+        <div id="results" hidden>
+          <h1 id="score" aria-live="polite"></h1>
+          <ol aria-label="每一轮的正确答案"></ol>
+          <button type="button" id="replay-test" class="button primary"><svg class="icon" aria-hidden="true"><use href="#reset-icon"></use></svg> 再听一轮</button>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="play" type="button" aria-label="播放" aria-pressed="false" aria-keyshortcuts="Space">
+          <span class="start"><svg class="icon" aria-hidden="true"><use href="#play-shape"></use></svg></span><span class="pause"><svg class="icon" aria-hidden="true"><use href="#pause-shape"></use></svg></span><span class="busy"></span>
+        </button>
+        <div class="timeline">
+          <div class="track-line">
+            <strong id="track">Three Takes</strong>
+            <button id="loop" class="subtle" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#loop-icon"></use></svg> <span>选段循环</span></button>
+            <span id="clock">0:00 / 0:24</span>
+          </div>
+          <div class="scrub">
+            <canvas id="wave" aria-hidden="true"></canvas>
+            <input type="range" id="seek" min="0" max="24" value="0" step=".05" aria-label="播放进度">
+          </div>
+        </div>
+      </div>
+      <div class="utilities">
+        <div class="file-actions">
+          <label class="local subtle"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg> 本地音频
+            <input type="file" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.aac,.opus" id="local">
+          </label>
+          <button type="button" id="reset" class="subtle" hidden><svg class="icon" aria-hidden="true"><use href="#reset-icon"></use></svg> 换回示例</button>
+        </div>
+        <div class="volume">
+          <button id="mute" class="link-icon" type="button" aria-label="静音" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#volume-on"></use></svg></button>
+          <input id="volume" type="range" min="0" max="100" step="1" value="35" aria-label="试听音量">
+        </div>
+      </div>
+      <p id="load-status" class="notice" role="status" hidden></p>
+      <audio id="audio" loop playsinline preload="metadata" src="loop.mp3"></audio>
+      <noscript>请启用 JavaScript 试听，或下载下方的示例文件。</noscript>
     </div>
-    <div class="presets" role="group" aria-label="调音">
-      <button type="button" aria-pressed="true" data-mode="0" data-summary="留意主旋律的轮廓和每个音的起落。"><span>1</span>人声</button>
-      <button type="button" aria-pressed="false" data-mode="1" data-summary="听高频的亮度，留意鼓刷和琴声之间的距离。"><span>2</span>现场</button>
-      <button type="button" aria-pressed="false" data-mode="2" data-summary="听底鼓的重量和低音的延续。"><span>3</span>暖厚</button>
-      <button type="button" aria-pressed="false" data-mode="3" data-summary="关闭示例滤波，保留响度补偿。"><span>—</span>原声</button>
-    </div>
-    <p id="hint" aria-live="polite">留意主旋律的轮廓和每个音的起落。</p>
-    <div class="transport">
-      <button id="play" type="button" aria-label="播放" aria-pressed="false"><svg class="icon start" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg><svg class="icon pause" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="4" d="M7 4v16M17 4v16"/></svg></button>
-      <div class="timeline">
-        <div class="track"><b id="track">Three Takes</b><button type="button" id="reset" hidden>换回示例</button><span id="clock">0:00 / 0:24</span></div>
-        <div class="scrub"><canvas id="wave" width="900" height="62" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="24" value="0" step=".05" aria-label="播放进度"></div>
+  </section>
+
+  <section class="desktop" id="install">
+    <div class="wrap desktop-grid">
+      <div class="intro">
+        <div class="kicker"><svg class="icon" aria-hidden="true"><use href="#windows"></use></svg> Windows 10 / 11 <span>·</span> TOPPING DX1 II</div>
+        <h2>音色盘</h2>
+        <ol>
+          <li>从托盘退出旧版。完整解压 ZIP，运行 <b>ToneDeck.exe</b>，用 USB 连接耳放。</li>
+          <li>按 <b>1、2、3</b> 切档。等耳放确认后，按退格键来回比较最近两档。</li>
+          <li>打开调音台，拖动频点调整曲线。用 <b>Ctrl+L</b> 收藏预设，<b>Ctrl+B</b> 对照另一份文件。</li>
+        </ol>
+        <div class="actions">
+          <a class="button paper" href="https://github.com/bygaogao/pocket-eq/releases" target="_blank" rel="noreferrer">查看发布版本 <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+          <a class="plain" href="https://github.com/bygaogao/pocket-eq/blob/main/src/Guide.txt" target="_blank" rel="noreferrer">使用说明 <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+        </div>
+        <p class="build">0.11.0 Beta 3 <span>·</span> .NET Framework 4.8</p>
+      </div>
+      <div class="gallery">
+        <button type="button" id="preview" aria-label="放大界面预览" aria-haspopup="dialog">
+          <img id="screen" src="assets/images/active-zh.png" width="768" height="700" loading="lazy" alt="音色盘主面板，现场档已生效">
+          <span class="expand"><svg class="icon" aria-hidden="true"><use href="#zoom"></use></svg></span>
+        </button>
+        <div class="tabs" role="group" aria-label="界面预览">
+          <button type="button" data-shot="assets/images/active-zh.png" aria-pressed="true">面板</button>
+          <button type="button" data-shot="assets/images/mini-zh.png" aria-pressed="false">小条</button>
+          <button type="button" data-shot="assets/images/tray-zh.png" aria-pressed="false">托盘</button>
+          <button type="button" data-shot="assets/images/editor-zh.png" aria-pressed="false">调音台</button>
+          <button type="button" data-shot="assets/images/library-zh.png" aria-pressed="false">预设库</button>
+          <button type="button" data-shot="assets/images/set-zh.png" aria-pressed="false">组合试听</button>
+        </div>
       </div>
     </div>
-    <p class="fine" id="status" role="status">仅在浏览器试听。本地音乐不上传，耳放设置不变。</p>
-    <noscript>开启 JavaScript 后可试听，也可以观看短片。</noscript>
-  </div>
-</section>
-<section id="install" class="paper">
-  <div class="wrap duo">
-    <div class="figure">
-      <div class="mock"><img id="screen" alt="Pocket EQ 示例档位" src="widget.png" width="370" height="363" loading="lazy"></div>
-      <div class="toggle" role="group" aria-label="界面预览"><button data-shot="widget.png" aria-pressed="true">标准</button><button data-shot="mini.png" aria-pressed="false">迷你</button><button data-shot="tray.png" aria-pressed="false">托盘</button></div>
+  </section>
+
+  <section class="wrap sharing" id="share">
+    <div class="card-area">
+      <button type="button" id="expand-card" aria-label="放大预设卡片" aria-haspopup="dialog">
+        <img id="card-preview" width="1200" height="760" loading="lazy" src="examples/Vocal-zh.png" alt="人声示例曲线和参数二维码">
+        <span class="expand"><svg class="icon" aria-hidden="true"><use href="#zoom"></use></svg></span>
+      </button>
     </div>
-    <div class="copy">
-      <div class="eyebrow">01 <span>/</span> 开始使用</div>
-      <h2>三个档位，一键切换<em>。</em></h2>
-      <ol>
-        <li><strong>完整解压。</strong> 放在固定目录，打开 PocketEQ.exe，用 USB 连接 DX1 II。</li>
-        <li><strong>先调低音量。</strong> 点击档位，或在控件内按 1、2、3。图中的名称仅作示例。</li>
-        <li><strong>常驻托盘。</strong> 右键切档，左键唤回。默认开机启动，可随时在菜单里关闭。</li>
-      </ol>
-      <a class="inline" href="https://github.com/bygaogao/pocket-eq/blob/main/README.zh-CN.md#install">查看完整说明 <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <div class="intro">
+      <div class="kicker">PEQ <span>/</span> PNG + TXT</div>
+      <h2>预设卡片</h2>
+      <p>下载一张示例卡片，拖进音色盘就能看到曲线和参数。想继续调整，可以点「编辑副本」。</p>
+      <div class="choices" role="group" aria-label="选择示例卡片">
+        <button type="button" data-preset="Vocal" aria-pressed="true">人声</button>
+        <button type="button" data-preset="Live" aria-pressed="false">现场</button>
+        <button type="button" data-preset="Warm" aria-pressed="false">暖厚</button>
+      </div>
+      <div class="actions">
+        <a class="button primary" id="card" href="examples/Vocal-zh.png" download><svg class="icon" aria-hidden="true"><use href="#download"></use></svg> 保存卡片</a>
+        <a class="plain" id="txt" href="examples/Vocal.txt" download>下载 TXT <svg class="icon" aria-hidden="true"><use href="#download"></use></svg></a>
+      </div>
     </div>
-  </div>
-</section>
-<section class="wrap duo sharing" id="share">
-  <div class="copy">
-    <div class="eyebrow">02 <span>/</span> 分享调音</div>
-    <h2>把调音发给朋友<em>。</em></h2>
-    <p>下载试听用的三组示例卡片。把 PNG 拖入 Pocket EQ，预览曲线并另存为 TXT。在 TOPPING Home 确认写入设备。</p>
-    <div class="choices" role="group" aria-label="选择卡片"><button type="button" data-preset="Vocal" aria-pressed="true">人声</button><button type="button" data-preset="Live" aria-pressed="false">现场</button><button type="button" data-preset="Warm" aria-pressed="false">暖厚</button></div>
-    <div class="actions"><a class="button primary" id="card" href="examples/Vocal.png" download><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>保存卡片</a><a class="inline" id="txt" href="examples/Vocal.txt" download>下载 TXT <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg></a></div>
-  </div>
-  <img id="card-preview" class="card-picture" width="1200" height="820" loading="lazy" src="examples/Vocal.png" alt="示例曲线与参数二维码">
-</section>
-<section id="faq" class="wrap faq">
-  <h2>常见问题<em>。</em></h2>
-  <div>
-   <details><summary>网页会修改耳放吗？</summary><p>网页用 Web Audio 播放示例，不访问 USB。桌面控件切换设备中已有的档位。耳放另有 EQ 时效果会叠加，请从小音量开始。</p></details>
-   <details><summary>官方分享码怎么用？</summary><p>在 TOPPING Home 发布，复制官网生成的分享码，在控件里制卡。收到分享码时点「导入分享」，复制后到官网选择「导入 → 分享码导入」。 <a href="https://home.toppingaudio.com/peq">TOPPING Home ↗</a></p></details>
-   <details><summary>支持哪些设备？</summary><p>当前面向 Windows 10 / 11、.NET Framework 4.8 和 DX1 II，桌面端使用简体中文。早期版本验证过一台实机，本版采用模拟设备测试。</p></details>
-   <details><summary>如何退出或移除？</summary><p>先关闭「开机启动」，在托盘选择「退出」，再移除解压目录。耳放里的 EQ 配置会保留。</p></details>
-  </div>
-</section>
+  </section>
+
+  <section class="wrap faq" id="faq">
+    <h2>常见问题</h2>
+    <div class="questions">
+      <details><summary>网页试听和耳放 EQ 有什么关系？</summary>
+        <p>网页只在浏览器里处理音频。如果耳放已经开启 EQ，两个效果会叠加。先从低音量开始。桌面版可以切换 DX1 II 已有的三个档位，关闭均衡前请先调低音量。</p>
+      </details>
+      <details><summary>怎么试听自己的文件？</summary>
+        <p>选择「本地音频」，再选一个 EQ 档位，点「载入 TXT」或按 Ctrl+V 粘贴参数，替换这档的试听设置。只支持带前级、最多十段 PK、LSC、HSC 的 TXT。音频和参数都留在浏览器里，刷新即恢复示例。较长或较大的音频显示普通进度条。</p>
+      </details>
+      <details><summary>怎样边听边调？</summary>
+        <p>点「微调」选一个频段。加减键每次改 0.5 dB，滑块每格 0.1 dB。用「听原稿」来回对比，「完成」会暂存到当前档。试听补偿只影响播放，点「预留 1 dB」可降低稿件前级。微调时按 Ctrl+S 或点「另存 TXT」保留修改。</p>
+      </details>
+      <details><summary>怎样把自己的几档调音放在同一个试听页？</summary>
+        <p>在 Windows 调音台中按 Ctrl+L，点「组合试听」。添加草稿或拖入一到三份 TXT、预设卡片。填写显示名，排好顺序，点「另存 HTML」。单个文件包含内置示例音频和选定的参数。源文件名和你选择的本地歌曲不会写入。</p>
+      </details>
+      <details><summary>盲听怎么用？</summary>
+        <p>依次选两档，再点「盲听」。A 是当前档，B 是上一档，X 每轮从两者中随机选取。切换对照后判断 X 属于哪一档。「统一前级」会临时使用两档中较低的前级，实际响度仍可能不同。</p>
+      </details>
+      <details><summary>怎么反复听同一段？</summary>
+        <p>在开始处点「选段循环」，播放或拖到结束位置，点「设终点」。切换档位时会继续循环这段。点击「取消循环」解除。</p>
+      </details>
+      <details><summary>为什么原声也有前级？</summary>
+        <p>原声关闭滤波，保留 −6.6 dB 的电平补偿。图上显示包含前级的模拟响应。如果载入的预设峰值过高，播放器会额外衰减，文件内容保持不变。</p>
+      </details>
+      <details><summary>怎样把参数用到耳放上？</summary>
+        <p>在 <a href="https://home.toppingaudio.com/peq" target="_blank" rel="noreferrer">TOPPING Home <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a> 连接设备，选好目标档位，先导出原设置备份。再从「导入」选择滤波器配置或官方分享码。导入可能立即生效，请核对目标和增益。</p>
+      </details>
+      <details><summary>如何升级或移除桌面版？</summary>
+        <p>从托盘退出旧版，完整解压新版本。已有登录启动项可在设置里选择「改用此版本」。移除时先关闭要移除版本的自启，退出后删除程序文件夹。本机收藏单独保留。</p>
+      </details>
+    </div>
+  </section>
 </main>
-<footer class="wrap"><a href="https://github.com/bygaogao">不愧是高高 · @bygaogao</a><span>第三方同好工具 · MIT</span><a href="https://github.com/bygaogao/pocket-eq/issues/new/choose">反馈问题 ↗</a></footer>
+<footer class="wrap">
+  <a href="https://github.com/bygaogao" target="_blank" rel="noreferrer">@bygaogao <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+  <a href="film-zh.html">Pocket EQ · 早期版本短片</a>
+  <a href="https://github.com/bygaogao/pocket-eq/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a>
+  <a href="https://github.com/bygaogao/pocket-eq/issues/new/choose" target="_blank" rel="noreferrer">反馈问题 <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+</footer>
+<dialog id="lightbox" aria-label="界面与预设预览">
+  <button type="button" id="dismiss" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#close"></use></svg></button>
+  <img id="large-preview" alt="">
+</dialog>
 </body>
 </html>

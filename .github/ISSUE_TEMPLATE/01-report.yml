@@ -1,5 +1,5 @@
-name: "Report a Pocket EQ issue"
-description: "Tell us what happened on Windows or in the listening demo."
+name: "Report a ToneDeck issue"
+description: "Tell us what happened in the Windows app or the listening player."
 body:
   - type: markdown
     attributes:
@@ -11,18 +11,19 @@ body:
       label: Where did you see the issue?
       options:
         - Device detection or slot switching
-        - Tray or sign-in
-        - Sharing or importing
-        - Appearance or accessibility
-        - Listening demo or guide
+        - Tray, mini bar or startup
+        - Shortcuts, appearance or accessibility
+        - EQ editor or preset library
+        - Sharing, QR cards or TXT import
+        - Browser player, tuning or ABX
         - Other
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: App, system and firmware versions
-      placeholder: "Pocket EQ Beta 01 · Windows 11 · DX1 II · firmware version if known"
+      label: App, system and device or browser
+      placeholder: "ToneDeck 0.11.0 Beta 3 · Windows 11 · DX1 II or browser version"
   - type: textarea
     id: steps
     attributes:

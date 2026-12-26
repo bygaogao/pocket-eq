@@ -28,20 +28,62 @@ namespace PocketEQ
         internal static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     }
 
+    // Complete a private sibling file before updating the requested path.
+    // A failed or cancelled export must never leave a truncated original.
+    internal static class LocalOutput
+    {
+        internal static void Write(string path,byte[] data,bool replaceExisting)
+        {
+            string target=Path.GetFullPath(path);
+            string stage=Path.Combine(Path.GetDirectoryName(target),"."+Guid.NewGuid().ToString("N")+".part");
+            bool replacing=replaceExisting && File.Exists(target);
+            bool own=false;
+            try
+            {
+                using (var file=new FileStream(stage,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {
+                    own=true;
+                    file.Write(data,0,data.Length);
+                    file.Flush(true);
+                }
+                if (replacing) File.Replace(stage,target,null);
+                else File.Move(stage,target);
+                own=false;
+            }
+            finally
+            {
+                if (own) File.Delete(stage);
+            }
+        }
+    }
+
     internal sealed class Prefs
     {
-        internal string Theme = "Light";
-        internal bool Pin = true, Mini, Taskbar;
+        internal string Theme = "Auto";
+        internal bool English;
+        internal ShortcutScheme Shortcuts;
+        internal bool Pin = true, Mini, Quiet = true, ReducedMotion, QuietSwitches;
         internal bool? LaunchAtLogin;
         internal double X = double.NaN, Y = double.NaN;
         readonly string root;
+        internal string PresetFolder { get { return Path.Combine(root,"Presets"); } }
         readonly Dictionary<string, string> data = new Dictionary<string, string>();
-        internal Prefs(string dir)
+        internal static Prefs LoadProduct(string root)
+        {
+            string preview = Path.Combine(root,"BSide");
+            string fallback = File.Exists(Path.Combine(preview,"preferences.v1")) ? preview : Path.Combine(root,"PocketEQ");
+            return new Prefs(Path.Combine(root,Product.Brand),fallback,Lang.UseEnglishByDefault);
+        }
+
+        internal Prefs(string dir, string previousDir = null,bool firstEnglish=false)
         {
             root = dir;
+            English=firstEnglish;
             try
             {
                 var file = Path.Combine(root, "preferences.v1");
+                bool migrating = previousDir != null && !File.Exists(file);
+                if (migrating) file = Path.Combine(previousDir, "preferences.v1");
                 if (!File.Exists(file) || new FileInfo(file).Length > 131072)
                     return;
                 foreach (string s in File.ReadAllLines(file))
@@ -51,15 +93,26 @@ namespace PocketEQ
                         data[s.Substring(0, sep)] = s.Substring(sep + 1);
                 }
 
-                Theme = Get("theme", "Light");
+                Theme = Get("theme", "Auto");
+                // Earlier installs without a language field used Chinese.
+                English = Get("language","zh-CN")=="en";
+                Quiet = Get("quiet", "1") == "1";
+                QuietSwitches = Get("quietSwitches", "0") == "1";
+                ReducedMotion = Get("reducedMotion", "0") == "1";
                 Pin = Get("pin", "1") == "1";
                 Mini = Get("mini", "0") == "1";
-                Taskbar = Get("taskbar", "0") == "1";
+                string shortcut = Get("shortcuts", "");
+                Shortcuts = shortcut=="CtrlAlt" ? ShortcutScheme.CtrlAlt :
+                    shortcut=="CtrlShift" ? ShortcutScheme.CtrlShift : ShortcutScheme.Off;
+
                 string boot = Get("autostart", "");
                 if (boot == "1" || boot == "0")
                     LaunchAtLogin = boot == "1";
-                X = Number("left");
-                Y = Number("top");
+                if (!migrating)
+                {
+                    X = Number("left");
+                    Y = Number("top");
+                }
             }
             catch (IOException)
             {
@@ -81,22 +134,35 @@ namespace PocketEQ
             return data.TryGetValue(k, out s) ? s : d;
         }
 
+        internal static int TextLength(string value)
+        {
+            return new StringInfo(value ?? "").LengthInTextElements;
+        }
+
         internal string Name(string key, int n)
         {
             var s = Get(key + "." + n, "").Trim();
-            return s.Length > 24 || s.Any(char.IsControl) ? "" : s;
+            return s.Length > 96 || s.Any(char.IsControl) ? "" : s;
         }
 
         internal void Name(string key, int n, string s)
         {
             string clean = new string (s.Where(c => !char.IsControl(c)).ToArray()).Trim();
-            if (clean.Length > 24)
+            if (clean.Length > 96 || TextLength(clean) > 12)
                 throw new ArgumentOutOfRangeException("s");
             if (clean.Length == 0)
                 data.Remove(key + "." + n);
             else
                 data[key + "." + n] = clean;
         }
+
+        internal bool HasRecall(string key)
+        {
+            string value = Get(key + ".last", "");
+            return value == "1" || value == "2" || value == "3";
+        }
+
+        internal bool WasExternal(string key) { return Get(key + ".last", "") == "4"; }
 
         internal int Recall(string key)
         {
@@ -106,8 +172,9 @@ namespace PocketEQ
 
         internal void Recall(string key, int n)
         {
-            if (n > 0 && n < 4)
-                data[key + ".last"] = n.ToString();
+            // The external preset is read-only. Record it to invalidate any older local slot.
+            if (n > 0 && n <= 4)
+                data[key + ".last"] = n.ToString(CultureInfo.InvariantCulture);
         }
 
         internal bool Save()
@@ -116,19 +183,21 @@ namespace PocketEQ
             {
                 Directory.CreateDirectory(root);
                 data["theme"] = Theme;
+                data["language"] = English ? "en" : "zh-CN";
+                data["quiet"] = Quiet ? "1" : "0";
+                data["quietSwitches"] = QuietSwitches ? "1" : "0";
+                data["reducedMotion"] = ReducedMotion ? "1" : "0";
                 data["mini"] = Mini ? "1" : "0";
+                data["shortcuts"] = Shortcuts.ToString();
                 data["pin"] = Pin ? "1" : "0";
-                data["taskbar"] = Taskbar ? "1" : "0";
+                data.Remove("taskbar");
                 if (LaunchAtLogin.HasValue)
                     data["autostart"] = LaunchAtLogin.Value ? "1" : "0";
                 data["left"] = X.ToString(CultureInfo.InvariantCulture);
                 data["top"] = Y.ToString(CultureInfo.InvariantCulture);
-                string file = Path.Combine(root, "preferences.v1"), tmp = file + ".tmp";
-                File.WriteAllLines(tmp, data.Select(e => e.Key + "=" + e.Value), new UTF8Encoding(false));
-                if (File.Exists(file))
-                    File.Replace(tmp, file, null);
-                else
-                    File.Move(tmp, file);
+                string file = Path.Combine(root,"preferences.v1");
+                string content=string.Join(Environment.NewLine,data.Select(e=>e.Key+"="+e.Value))+Environment.NewLine;
+                LocalOutput.Write(file,Encoding.UTF8.GetBytes(content),replaceExisting:true);
                 return true;
             }
             catch (IOException)
@@ -145,7 +214,8 @@ namespace PocketEQ
     // An external theme is a small, versioned data file, never XAML or executable markup.
     internal sealed class Skin
     {
-        internal string Id, Name;
+        internal string Id, Name, EnglishName;
+        internal string Caption { get { return Lang.English && EnglishName!=null ? EnglishName : Name; } }
         internal int Row;
         internal readonly Dictionary<string, object> Values = new Dictionary<string, object>();
         static readonly string[] Colors = "Canvas Surface Header Text Secondary Muted Border Pale Hover Accent OnAccent Line Warn Sun Track".Split(' ');
@@ -161,10 +231,23 @@ namespace PocketEQ
             return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
         }
 
-        void RequireContrast(string foreground, string background, double minimum)
+        internal double ContrastRatio(string foreground,string background)
         {
             double a = Brightness(foreground), b = Brightness(background);
-            if ((0.05 + Math.Max(a, b)) / (0.05 + Math.Min(a, b)) < minimum)
+            return (0.05 + Math.Max(a, b)) / (0.05 + Math.Min(a, b));
+        }
+
+        internal SolidColorBrush SelectionInk(string background)
+        {
+            if (ContrastRatio("OnAccent",background)>=4.5) return (SolidColorBrush)Values["OnAccent"];
+            if (ContrastRatio("Surface",background)>=4.5) return (SolidColorBrush)Values["Surface"];
+            var light=Brightness(background)+.05;
+            return light/.05 > 1.05/light ? Brushes.Black : Brushes.White;
+        }
+
+        void RequireContrast(string foreground, string background, double minimum)
+        {
+            if (ContrastRatio(foreground,background)<minimum)
                 throw new FormatException("Theme contrast");
         }
 
@@ -189,6 +272,13 @@ namespace PocketEQ
                 Id = id,
                 Name = dict["Name"]
             };
+            string english;
+            if (dict.TryGetValue("NameEn",out english))
+            {
+                if (english.Length==0 || english.Length>15 || english.Any(char.IsControl) || english=="System")
+                    throw new FormatException("Theme name");
+                skin.EnglishName=english;
+            }
             foreach (string token in Colors)
             {
                 string code = dict[token];
@@ -268,7 +358,7 @@ namespace PocketEQ
                             if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || info.Length > 8192)
                                 throw new FormatException();
                             var opt = Parse("custom/" + Path.GetFileName(f), File.ReadAllText(f, Encoding.UTF8));
-                            if (skins.Any(x => x.Name == opt.Name))
+                            if (skins.Any(x => x.Name == opt.Name || (x.EnglishName??x.Name)==(opt.EnglishName??opt.Name)))
                                 throw new FormatException();
                             skins.Add(opt);
                         }

@@ -185,10 +185,17 @@ namespace PocketEQ
             usb.Replies.Enqueue(EqProtocol.Packet(1));
             Assert(EqProtocol.Exchange(usb, null) == 1 && usb.Writes == 0, "ignore other HID frames");
             Assert(EqProtocol.Exchange(usb, new Request(At(A, 1), 1)) == 1 && usb.Writes == 0, "ignore active slot");
+            var sleep=new Request(At(A,1),2);
+            sleep.Withdraw();
+            Assert(EqProtocol.Exchange(usb,sleep)==1 && usb.Writes==0,
+                "a gesture withdrawn while the adapter was opening is never sent");
             Assert(EqProtocol.Exchange(usb, new Request(At(A, 1), 2)) == 2 && usb.Writes == 1, "EQ2 verified");
             Assert(EqProtocol.Exchange(usb, new Request(At(A, 1), 0)) == 2 && usb.Writes == 1, "cancel stale bypass");
             Assert(EqProtocol.Exchange(usb, new Request(At(A, 2), 0)) == 0 && usb.Writes == 2, "confirmed bypass");
             Assert(EqProtocol.Exchange(usb, new Request(At(A, 0), 3)) == 3 && usb.Writes == 3, "enable and switch");
+            usb.Active = 1;
+            Assert(EqProtocol.Exchange(usb, new Request(At(A, 3), 2)) == 1 && usb.Writes == 3, "manual EQ change before a write cancels a stale selection");
+            usb.Active = 3;
             usb.IgnoreWrite = true;
             Assert(EqProtocol.Exchange(usb, new Request(At(A, 3), 1)) == 3 && usb.Writes == 4, "only reads retried after missed ack");
             usb.Active = 9;
@@ -217,7 +224,8 @@ namespace PocketEQ
             var skins = Skin.Load(path, out bad);
             Assert(skins.Count == 3 && bad == 2 && skins[2].Name == "自定义", "invalid skins isolated");
             var prefs = new Prefs(temp);
-            Assert(prefs.Name(A.Key, 1) == "" && prefs.Theme == "Light" && !prefs.Mini, "new user defaults");
+            Assert(prefs.Name(A.Key, 1) == "" && prefs.Theme == "Auto" && !prefs.Mini && prefs.Quiet, "new user defaults");
+            Throws<ArgumentOutOfRangeException>(() => prefs.Name(A.Key, 1, new string('长', 13)), "new aliases limited to 12 text elements");
             prefs.Name(A.Key, 1, "  人声  ");
             prefs.Mini = true;
             prefs.Recall(A.Key, 2);
@@ -232,164 +240,112 @@ namespace PocketEQ
             File.WriteAllText(saved, "theme=custom/gone.skin\nleft=NaN\ntop=Infinity\nx");
             var broken = new Prefs(temp);
             Assert(double.IsNaN(broken.X) && double.IsNaN(broken.Y), "invalid coordinates ignored");
-            var view = NewPresenter(broken, new Controller(new Fake()));
-            Assert(broken.Theme == "Light", "missing theme fallback");
+            var style = new Theme(broken);
+            Assert(broken.Theme == "Sleeve" && style.Name == "Sleeve", "missing theme falls back to light");
+            var legacy = Path.Combine(temp,"member");
+            var imported = new Prefs(legacy,temp);
+            imported.Name(A.Key,1,"安静");
+            imported.Quiet = false;
+            imported.ReducedMotion = true;
+            Assert(imported.Save() && new Prefs(legacy).Name(A.Key,1) == "安静" && new Prefs(temp).Name(A.Key,1) == "",
+                "new settings do not overwrite earlier client data");
+            Assert(!new Prefs(legacy).Quiet && new Prefs(legacy).ReducedMotion, "startup and motion preferences survive reopen");
         }
 
-        static void Shot(Presenter p, string name, double scale = 1)
+        static void Migration()
         {
-            var w = p.W;
-            var root = (FrameworkElement)w.Content;
-            var size = new Size(w.Width, w.Height);
-            root.Measure(size);
-            root.Arrange(new Rect(size));
-            root.UpdateLayout();
-            var image = new RenderTargetBitmap((int)Math.Ceiling(w.Width * scale), (int)Math.Ceiling(w.Height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-            image.Render(root);
-            var png = new PngBitmapEncoder();
-            png.Frames.Add(BitmapFrame.Create(image));
-            using (var file = File.Create(Path.Combine(Asset.Root, name + ".png")))
-                png.Save(file);
-            var list = p.ui.Find<ScrollViewer>("List");
-            if (p.ui.Find<Border>("Card").Visibility == Visibility.Visible)
-                Assert(list.ScrollableHeight < 1, "fits " + name + " " + list.ScrollableHeight);
-            Assert(p.ui.Btn("Hide").ActualWidth > 20 && p.ui.Btn("Device").ActualWidth > 140, "header " + name);
-        }
-
-        static void Hit(Button b)
-        {
-            if (!b.IsEnabled)
-                throw new Exception("disabled " + AutomationProperties.GetName(b));
-            b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        }
-
-        static Button GetAction(Panel panel, string name)
-        {
-            return panel.Children.OfType<Button>().Single(b => AutomationProperties.GetName(b) == name);
-        }
-
-        static string Title(Presenter p)
-        {
-            return p.ui.Find<TextBlock>("Section").Text;
-        }
-
-        static void Interface()
-        {
-            var model = new Controller(new Fake());
-            var prefs = new Prefs(Path.Combine(temp, "member"));
-            var p = NewPresenter(prefs, model);
-            var one = At(A, 1);
-            p.Preview(one);
-            Shot(p, "FirstRun");
-            Assert(AutomationProperties.GetName((Button)p.ui.Rows.Children[0]) == "EQ1 预设 1", "generic names by default");
-            Hit(p.ui.Btn("Menu"));
-            Hit(GetAction(p.ui.Rows, "档位名称"));
-            var editors = p.ui.Rows.Children.OfType<Panel>().SelectMany(x => x.Children.OfType<TextBox>()).ToList();
-            Assert(editors.Count == 3, "three name inputs");
-            editors[0].Text = "Vocal";
-            editors[1].Text = "Live";
-            editors[2].Text = "Warm";
-            Shot(p, "Names");
-            p.Preview(At(B, 2));
-            Assert(!GetAction(p.ui.Rows, "保存").IsEnabled, "prevent writing labels to a new unit");
-            p.Preview(one);
-            Hit(GetAction(p.ui.Rows, "保存"));
-            Assert(prefs.Name(A.Key, 1) == "Vocal" && prefs.Name(B.Key, 1) == "", "label UI device isolation");
-            Shot(p, "Light");
-            p.Preview(At(A, 2));
-            Shot(p, "Live");
-            p.Preview(At(A, 3));
-            Shot(p, "Warm");
-            p.Preview(one);
-            Shot(p, "Large", 1.5);
-            Assert(AutomationProperties.GetItemStatus((Button)p.ui.Rows.Children[0]) == "已选", "selection");
-            Assert(p.ui.Find<TextBlock>("Active").Text == "EQ1", "badge");
-            Hit(p.ui.Btn("Theme"));
-            Hit(GetAction(p.ui.Rows, "深色模式"));
-            Shot(p, "Dark");
-            Hit(p.ui.Btn("Theme"));
-            Hit(GetAction(p.ui.Rows, "鸢尾紫"));
-            Shot(p, "Iris");
-            Hit(p.ui.Btn("Theme"));
-            Hit(GetAction(p.ui.Rows, "浅色模式"));
-            Hit(p.ui.Btn("Menu"));
-            Hit(GetAction(p.ui.Rows, "迷你模式"));
-            Shot(p, "Mini");
-            p.Preview(At(A, 2));
-            Shot(p, "Mini-Live");
-            p.Preview(At(A, 3));
-            Shot(p, "Mini-Warm");
-            p.Preview(one);
-            Assert(p.ui.Compact.Children.Count == 3 && p.ui.Rows.Children.Count == 0 && !p.ui.Btn("Enabled").IsEnabled, "only three compact controls");
-            p.Preview(new Snapshot { Error = "请用 USB 数据线连接 DX1 II" });
-            Shot(p, "MiniOffline");
-            Assert(p.ui.Find<TextBlock>("MiniHint").Visibility == Visibility.Visible, "offline message in mini");
-            Hit(p.ui.Btn("Menu"));
-            Hit(GetAction(p.ui.Rows, "标准模式"));
-            Shot(p, "Offline");
-            Assert(!p.ui.Btn("Enabled").IsEnabled && !p.ui.Rows.Children[0].IsEnabled, "offline controls disabled");
-            p.Preview(new Snapshot { Found = new List<Unit> { A, B }, Error = "请在上方选择设备" });
-            p.Go(Page.Devices);
-            Shot(p, "Multiple");
-            p.Preview(one);
-            Shot(p, "Devices");
-            p.Go(Page.Home);
-            Hit(p.ui.Btn("Menu"));
-            Shot(p, "Menu");
-            Hit(GetAction(p.ui.Rows, "关于"));
-            Shot(p, "About");
-            Hit(p.ui.Btn("Menu"));
-            Assert(Title(p) == "菜单", "parent navigation");
-            Hit(GetAction(p.ui.Rows, "外观与皮肤"));
-            Shot(p, "Skins");
-            p.Go(Page.Home);
-            Hit(p.ui.Btn("Enabled"));
-            Assert(Title(p) == "关闭 PEQ？" && p.Pending == null, "no bypass on first click");
-            Shot(p, "Guard");
-            p.Preview(At(A, 2));
-            Assert(Title(p) == "本地 PEQ（硬件）" && p.Pending == null, "remote cancels bypass");
-            Hit(p.ui.Btn("Enabled"));
-            var actions = p.ui.Rows.Children.OfType<Panel>().Single();
-            Hit(GetAction(actions, "取消"));
-            Assert(p.Pending == null, "cancel bypass");
-            Hit(p.ui.Btn("Enabled"));
-            actions = p.ui.Rows.Children.OfType<Panel>().Single();
-            Hit(GetAction(actions, "确认关闭"));
-            Assert(p.Pending != null && p.Pending.Destination == 0 && p.Pending.From == 2, "only explicit bypass");
-            var remember = NewPresenter(prefs, model);
-            remember.Preview(At(A, 0));
-            Shot(remember, "Off");
-            Hit(remember.ui.Btn("Enabled"));
-            Assert(remember.Pending.Destination == 2, "restore last active slot");
-            var other = NewPresenter(prefs, model);
-            other.Preview(At(A, 4));
-            Shot(other, "External");
-            Assert(other.ui.Rows.Children.OfType<Button>().All(x => AutomationProperties.GetItemStatus(x) != "已选"), "foreign preset never shown as local");
-            prefs.Name(A.Key, 2, "超长中文档位名称测试用例备用听感对比现场版备用");
-            p.Preview(At(A, 2));
-            Shot(p, "LongName");
-            var nameBox = ((DockPanel)((Button)p.ui.Rows.Children[1]).Content).Children.OfType<TextBlock>().Last();
-            Assert(nameBox.TextTrimming == TextTrimming.CharacterEllipsis, "long names ellipsize");
+            string older = Path.Combine(temp,"PocketEQ"), preview = Path.Combine(temp,"BSide");
+            var first = new Prefs(older){Theme="Dark",LaunchAtLogin=false,Mini=true,Quiet=false, X=-74, Y=500};
+            first.Name(A.Key,1,"原版");
+            first.Recall(A.Key,3);
+            Assert(first.Save(),"create isolated migration fixture");
+            var imported = Prefs.LoadProduct(temp);
+            var appearance = new Theme(imported);
+            Assert(appearance.Night && imported.Mini && !imported.Quiet && imported.LaunchAtLogin==false && imported.Name(A.Key,1)=="原版" && imported.Recall(A.Key)==3 && double.IsNaN(imported.X),
+                "reuse existing preferences without copying obsolete position");
+            var beta = new Prefs(preview){Theme="Radio"};
+            beta.Name(A.Key,1,"预览版");
+            Assert(beta.Save() && Prefs.LoadProduct(temp).Name(A.Key,1)=="预览版","preview takes precedence on first migration");
+            imported.Name(A.Key,1,"新版");
+            Assert(imported.Save() && Prefs.LoadProduct(temp).Name(A.Key,1)=="新版" &&
+                new Prefs(older).Name(A.Key,1)=="原版" && new Prefs(preview).Name(A.Key,1)=="预览版","new settings take precedence without changing older ones");
         }
 
         [STAThread]
-        public static int Main()
+        public static int Main(string[] arguments)
         {
             try
             {
                 temp = Path.Combine(Asset.Root, "PocketEQ-Tests-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(temp);
+                if (arguments.Length==2 && arguments[0]=="--isolated") return WindowTests(arguments[1]);
                 var app = new Application();
+                if (arguments.Length==2 && (arguments[0]=="--soak" || arguments[0]=="--idle"))
+                    return Soak(int.Parse(arguments[1],System.Globalization.CultureInfo.InvariantCulture),arguments[0]=="--idle");
+                if (arguments.Length==2 && arguments[0]=="--verify-export") return CheckPlayerExport(arguments[1]);
+                if (arguments.Length==1 && arguments[0]=="--missing-qr") return RunWithoutQr();
+                string suite = arguments.Length==2 && arguments[0]=="--suite" ? arguments[1].ToLowerInvariant() : "all";
+                if (suite != "all")
+                {
+                    switch (suite)
+                    {
+                        case "switch": ShortcutTests(); ComparisonTests(); SessionTests(); break;
+                        case "recovery": RecoveryTests(); break;
+                        case "layout": LayoutTests(); break;
+                        case "share": SharingTests(); ShareWorkflow(); break;
+                        case "tuning": TuningTests(); break;
+                        case "plot": PlotEditing(); break;
+                        case "library": LibraryTests(); break;
+                        case "contrast": ContrastTests(); break;
+                        case "site": SiteAssets(); break;
+                        case "listening": ListeningTests(); break;
+                        case "paste": PasteTests(); break;
+                        case "viewport": ViewportTests(); break;
+                        case "lifetime": LifetimeTests(); break;
+                        case "cards": DenseCards(); break;
+                        case "language": LanguageTests(); break;
+                        case "startup": StartupTests(); break;
+                        default: throw new ArgumentException("Unknown suite " + suite);
+                    }
+                    Console.WriteLine("PASS " + passed + " " + suite + " checks");
+                    File.WriteAllLines(Path.Combine(Asset.Root, "checks-" + suite + ".txt"), evidence);
+                    return 0;
+                }
+                foreach (string skin in new[]{ "Base", "Sleeve", "Night", "Radio" })
+                {
+                    using (var stream = Asset.Get("Theme." + skin + ".xaml"))
+                    {
+                        var tokens = (ResourceDictionary)System.Windows.Markup.XamlReader.Load(stream);
+                        foreach (var key in tokens.Keys) if (tokens[key] == null) throw new Exception("Missing " + key);
+                        Assert(tokens.Contains(skin == "Base" ? "Geometry.MarkUpper" : "Brush.SurfaceActive"), "materialize WPF dictionaries " + skin);
+                    }
+                }
+                LocalTypefaces();
                 Identity();
                 Protocol();
+                RecoveryTests();
+                SessionTests();
+                ComparisonTests();
+                ShortcutTests();
                 Files();
-                Interface();
+                Migration();
+                LayoutTests();
                 StartupTests();
                 SharingTests();
+                TuningTests();
+                LibraryTests();
+                ListeningTests();
                 CardTests();
-                TrayAndShareUI();
-                IntegrationTests();
+                DenseCards();
+                ShareWorkflow();
+                PasteTests();
+                ClientWorkflow();
+                EdgeCases();
+                SettingsFailures();
                 JpegTests();
+                ViewportTests(false);
+                LanguageTests();
+                ContrastTests();
                 string summary = "PASS " + passed + " checks, no physical USB, Windows startup, clipboard, or browser access";
                 evidence.Add(summary);
                 File.WriteAllLines(Path.Combine(Asset.Root, "checks.txt"), evidence);
@@ -399,6 +355,7 @@ namespace PocketEQ
             }
             catch (Exception ex)
             {
+                Console.Error.WriteLine("After " + passed + " assertions: " + (evidence.Count == 0 ? "" : evidence.Last()));
                 Console.Error.WriteLine(ex);
                 return 1;
             }
@@ -412,7 +369,11 @@ namespace PocketEQ
                         "skins/large.skin",
                         "skins/custom.skin",
                         "preferences.v1",
-                        "member/preferences.v1"
+                        "PocketEQ/preferences.v1", "BSide/preferences.v1", "ToneDeck/preferences.v1",
+                        "member/preferences.v1", "comparisons/preferences.v1", "keys/preferences.v1", "language/preferences.v1",
+                        "library/preferences.v1", "selection-layout/preferences.v1",
+                        "Personal example/Private filename.txt", "Personal example/Private QR.png", "Personal example/broken.txt",
+                        "save-output/preferences.v1", "save-output/preferences.v1.tmp"
                     }
 
                     )
@@ -424,8 +385,9 @@ namespace PocketEQ
 
                     foreach (var part in new[]
                     {
-                        "skins",
-                        "member",
+                        "skins", "selection-layout", "Personal example", "save-output",
+                        "PocketEQ", "BSide", "ToneDeck",
+                        "member", "comparisons", "keys", "language", "library",
                         ""
                     }
 

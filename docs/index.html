@@ -3,14 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Pocket EQ · One track. Three tunings.</title>
-  <meta name="description" content="Switch the three local EQ presets on your TOPPING DX1 II from the Windows tray. Hear three examples in your browser and share a curve as a card.">
-  <meta name="theme-color" content="#0c1017">
+  <title>ToneDeck · EQ player and Windows app</title>
+  <meta name="description" content="Try three EQ presets with your own music. Switch TOPPING DX1 II slots, edit ten-band PEQ and share preset cards on Windows.">
+  <meta name="theme-color" content="#f8f4eb">
+  <meta name="referrer" content="no-referrer">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pocket EQ · One track. Three tunings.">
-  <meta property="og:description" content="Switch the three local EQ presets on your TOPPING DX1 II from the Windows tray. Hear three examples in your browser and share a curve as a card.">
+  <meta property="og:title" content="音色盘 · ToneDeck">
+  <meta property="og:description" content="Compare Vocal, Live and Warm on the same track.">
   <meta property="og:url" content="https://bygaogao.github.io/pocket-eq/">
   <meta property="og:image" content="https://bygaogao.github.io/pocket-eq/share-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ToneDeck panel and mini bar with Live selected">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://bygaogao.github.io/pocket-eq/">
   <link rel="alternate" hreflang="en" href="https://bygaogao.github.io/pocket-eq/">
@@ -20,90 +24,301 @@
   <link rel="stylesheet" href="experience.css">
   <script defer src="tunings.js"></script>
   <script defer src="waveform.js"></script>
+  <script defer src="peq.js"></script>
+  <script defer src="bank.js"></script>
+  <script defer src="chart.js"></script>
+  <script defer src="segment.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="fine.js"></script>
   <script defer src="listen.js"></script>
 </head>
 <body>
-<a class="skip" href="#listen">Skip to player</a>
+<a class="skip" href="#play">Skip to play</a>
+<svg class="symbols" width="0" height="0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3M6 9l6-6 6 6M3 15v6h18v-6"/></symbol>
+  <symbol id="switch" viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></symbol>
+  <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .8 6M4 4v6h6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="tune-icon" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.2"/><circle cx="14" cy="17" r="2.2"/></symbol>
+  <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+  <symbol id="redo-icon" viewBox="0 0 24 24"><path d="m16 4 5 5-5 5m4-5H10a6 6 0 0 0-6 6v4"/></symbol>
+  <symbol id="loop-icon" viewBox="0 0 24 24"><path d="M3 11V9a3 3 0 0 1 3-3h14m-3-3 3 3-3 3m4 4v2a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/></symbol>
+  <symbol id="menu-icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="volume-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></symbol>
+  <symbol id="volume-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6M16 15l6-6"/></symbol>
+  <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+  <symbol id="zoom" viewBox="0 0 24 24"><path d="M14 4h6v6M4 14v6h6M20 4l-6 6M4 20l6-6"/></symbol>
+  <symbol id="play-shape" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.7c0-1.3 1.4-2 2.5-1.3l12 7.3a1.5 1.5 0 0 1 0 2.6l-12 7.3c-1.1.7-2.5 0-2.5-1.3Z"/></symbol>
+  <symbol id="pause-shape" viewBox="0 0 24 24"><path stroke-width="4.2" d="M7.5 5v14m9-14v14"/></symbol>
+</svg>
 <header class="wrap top">
-  <a class="brand" href="./"><img src="icon.svg" width="35" height="35" alt="">Pocket EQ</a>
-  <nav aria-label="Guide">
-    <a href="#listen">Listen</a><a href="#install">Set up</a><a href="#share">Share</a>
+  <a class="brand" href="#listen"><img src="assets/images/mark.svg" width="46" height="46" alt="">
+    <span><strong lang="zh-CN">音色盘</strong><b lang="en">ToneDeck</b></span></a>
+  <nav id="sections" aria-label="Main menu">
+    <a href="#listen" aria-current="location">Listen</a>
+    <a href="#install">Desktop</a>
+    <a href="#share">Cards</a>
+    <a href="#faq">FAQ</a>
   </nav>
-  <div class="right"><a href="zh.html" hreflang="zh-CN">简体中文</a><a href="https://github.com/bygaogao/pocket-eq">GitHub <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
-</header>
-<main>
-<section class="hero wrap" id="listen">
-  <div class="lead">
-    <div class="eyebrow"><i></i> TOPPING DX1 II <span>/</span> BETA 01</div>
-    <h1>One track.<br>Three tunings<em>.</em></h1>
-    <p>Switch EQ1, EQ2 and EQ3 from the Windows tray. Keep the music playing. Send a friend the curve you like.</p>
-    <div class="actions"><a class="button primary" href="https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>Download for Windows</a><a class="film-link" href="film.html"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg>Watch <span>00:24</span></a></div>
-    <div class="spec">Windows 10 / 11 &nbsp; · &nbsp; .NET 4.8 &nbsp; · &nbsp; <a href="https://github.com/bygaogao/pocket-eq/releases/tag/v0.10.0-beta.1">Unsigned beta</a></div>
+  <div class="right">
+    <a class="locale" href="zh.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+    <a class="button primary small" href="https://github.com/bygaogao/pocket-eq" target="_blank" rel="noreferrer">GitHub <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+    <button id="menu" class="link-icon" type="button" aria-controls="sections" aria-expanded="false" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#menu-icon"></use></svg></button>
   </div>
-  <div class="deck" role="region" aria-label="Listen to example EQ curves">
-    <div class="deck-head"><span class="eyebrow">Listening demo</span>
-      <label class="local"><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>Your audio<input type="file" accept="audio/*" id="local"></label>
+</header>
+
+<main>
+  <section class="wrap hero" id="listen" aria-label="Listening deck" data-setting="0">
+    <div class="record-area">
+      <button id="deck" class="deck" type="button" aria-label="Play" aria-pressed="false">
+        <img class="plinth" src="assets/images/plinth.svg" alt="" width="640" height="552" draggable="false">
+        <span class="record" aria-hidden="true">
+          <span class="label">
+            <svg viewBox="0 0 180 180">
+              <defs><path id="arc" d="M 20,90 A 70,70 0 0,1 160,90"/></defs>
+              <circle cx="90" cy="90" r="84"/><circle cx="90" cy="90" r="28"/>
+              <text class="arc"><textPath href="#arc" startOffset="50%">TONEDECK</textPath></text>
+              <text id="side" x="90" y="55">01</text>
+              <text x="40" y="94" class="pressing">33⅓</text>
+              <text x="140" y="94" class="pressing">LP</text>
+              <text id="label-mode" x="90" y="148">VOCAL</text>
+            </svg>
+          </span>
+          <span class="spindle"></span>
+        </span>
+        <span class="cue"><img class="arm" src="assets/images/arm.svg" alt="" width="640" height="552" draggable="false"></span>
+        <span class="lamp"></span>
+      </button>
     </div>
-    <div class="ribbon">
-      <canvas id="visual" aria-hidden="true" width="1080" height="430"></canvas>
-      <span class="kleft">20 Hz</span><span class="kright">20 kHz</span>
+
+    <div class="player">
+      <div id="controls">
+      <div class="info-line">
+        <div class="signal"><span class="led"></span><span id="mode-id">EQ 01</span><i></i><span id="band-count">4 bands</span></div>
+        <div class="compare-tools">
+          <button id="previous" type="button" class="previous subtle" aria-keyshortcuts="Backspace"><svg class="icon" aria-hidden="true"><use href="#switch"></use></svg> <span>Compare original</span></button>
+          <button id="blind-start" type="button" aria-controls="blind" class="subtle" title="Compare the two most recent settings in five ABX trials">ABX test</button>
+        </div>
+        <div id="fine-tools" hidden>
+          <button id="fine-reference" type="button" class="subtle" aria-pressed="false" aria-keyshortcuts="Backspace"><svg class="icon" aria-hidden="true"><use href="#switch"></use></svg> <span>Original</span></button>
+          <button id="fine-reset" type="button" class="subtle">Reset</button>
+        </div>
+      </div>
+      <div class="title-line">
+        <h1 id="mode-name" aria-live="polite">Vocal</h1>
+        <div class="file-actions">
+          <button id="restore-preset" class="link-icon" type="button" aria-label="Restore example in this slot" title="Restore example" hidden><svg class="icon" aria-hidden="true"><use href="#reset-icon"></use></svg></button>
+          <button type="button" id="fine-toggle" class="file-button" aria-expanded="false" aria-controls="fine"><svg class="icon" aria-hidden="true"><use href="#tune-icon"></use></svg> <span>Tune</span></button>
+          <label class="file-button" id="load-preset"><svg class="icon" aria-hidden="true"><use href="#upload"></use></svg> Load TXT
+            <input id="preset-file" type="file" accept=".txt,text/plain" aria-label="Load a TXT into this slot">
+          </label>
+        </div>
+      </div>
+      <div class="parameters">
+        <span id="preamp">Preamp −6.4 dB</span>
+        <span id="pad" hidden></span>
+        <span id="rate">48 kHz</span>
+      </div>
+      <figure id="chart" class="chart">
+        <svg id="graph" aria-hidden="true"></svg>
+        <input id="cursor" type="range" min="0" max="1200" step="1" value="680" aria-label="Explore frequency response">
+        <output id="readout" for="cursor" aria-hidden="true" hidden></output>
+        <figcaption id="curve-description" class="sr"></figcaption>
+      </figure>
+      <div id="fine" hidden role="group" aria-label="Fine adjustment">
+        <div class="fine-row">
+          <select id="fine-band" aria-label="Band to adjust"></select>
+          <div class="fine-step">
+            <button id="fine-minus" type="button" aria-label="Decrease by 0.5 dB" title="−0.5 dB">−</button>
+            <output id="fine-db" for="fine-gain"></output>
+            <button id="fine-plus" type="button" aria-label="Increase by 0.5 dB" title="+0.5 dB">+</button>
+          </div>
+        </div>
+        <input id="fine-gain" type="range" min="-12" max="12" step="0.1" value="0" aria-label="Gain">
+        <div class="fine-footer">
+          <div class="fine-history">
+            <button id="fine-undo" type="button" class="link-icon" aria-label="Undo" aria-keyshortcuts="Control+z Meta+z" title="Undo"><svg class="icon" aria-hidden="true"><use href="#undo-icon"></use></svg></button>
+            <button id="fine-redo" type="button" class="link-icon" aria-label="Redo" aria-keyshortcuts="Control+y Meta+Shift+z" title="Redo"><svg class="icon" aria-hidden="true"><use href="#redo-icon"></use></svg></button>
+          </div>
+          <button type="button" class="subtle" id="fine-margin">Reserve 1 dB</button>
+          <button type="button" class="file-button" id="fine-export" aria-keyshortcuts="Control+s Meta+s" title="Save TXT · Ctrl+S"><svg class="icon" aria-hidden="true"><use href="#download"></use></svg> Save TXT</button>
+        </div>
+      </div>
+      <div class="presets" role="group" aria-label="Choose a preset">
+        <button type="button" data-mode="0" aria-pressed="true" aria-keyshortcuts="1"><kbd>1</kbd><span>Vocal</span></button>
+        <button type="button" data-mode="1" aria-pressed="false" aria-keyshortcuts="2"><kbd>2</kbd><span>Live</span></button>
+        <button type="button" data-mode="2" aria-pressed="false" aria-keyshortcuts="3"><kbd>3</kbd><span>Warm</span></button>
+        <button type="button" data-mode="3" aria-pressed="false" aria-keyshortcuts="0"><kbd>0</kbd><span>Original</span></button>
+      </div>
+      <div id="replace-confirm" role="group" aria-labelledby="replace-question" hidden>
+        <span id="replace-question">Replace edits in this slot?</span>
+        <button type="button" class="subtle" id="replace-keep">Keep</button>
+        <button type="button" class="file-button" id="replace-allow">Replace</button>
+      </div>
+      <p id="preset-status" class="notice" role="status" hidden></p>
+      </div>
+      <div id="blind" hidden>
+        <div class="info-line">
+          <span class="signal" id="trial" aria-live="polite">ABX</span>
+          <button type="button" id="exit-test" class="subtle">Exit test <svg class="icon" aria-hidden="true"><use href="#close"></use></svg></button>
+        </div>
+        <div id="blind-round">
+          <h1>Which one is X?</h1>
+          <div class="samples" role="group" aria-label="Listen to A, B and X">
+            <button type="button" data-sample="A" id="sample-A" aria-keyshortcuts="A" aria-pressed="true"><b>A</b><span></span></button>
+            <button type="button" data-sample="B" id="sample-B" aria-keyshortcuts="B" aria-pressed="false"><b>B</b><span></span></button>
+            <button type="button" data-sample="X" id="sample-X" aria-keyshortcuts="X" aria-pressed="false"><b>X</b><span>Unknown</span></button>
+          </div>
+          <div class="trial-note">
+            <span id="instruction">Play A, B and X, then choose.</span>
+            <button type="button" id="same-preamp" aria-pressed="false" title="Use the lower preamp for both. Set before answering.">Match preamps</button>
+          </div>
+          <div class="answers">
+            <button type="button" id="answer-A" disabled>Choose A</button>
+            <button type="button" id="answer-B" disabled>Choose B</button>
+          </div>
+        </div>
+        <div id="results" hidden>
+          <h1 id="score" aria-live="polite"></h1>
+          <ol aria-label="Correct answers"></ol>
+          <button type="button" id="replay-test" class="button primary"><svg class="icon" aria-hidden="true"><use href="#reset-icon"></use></svg> Play again</button>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="play" type="button" aria-label="Play" aria-pressed="false" aria-keyshortcuts="Space">
+          <span class="start"><svg class="icon" aria-hidden="true"><use href="#play-shape"></use></svg></span><span class="pause"><svg class="icon" aria-hidden="true"><use href="#pause-shape"></use></svg></span><span class="busy"></span>
+        </button>
+        <div class="timeline">
+          <div class="track-line">
+            <strong id="track">Three Takes</strong>
+            <button id="loop" class="subtle" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#loop-icon"></use></svg> <span>Loop</span></button>
+            <span id="clock">0:00 / 0:24</span>
+          </div>
+          <div class="scrub">
+            <canvas id="wave" aria-hidden="true"></canvas>
+            <input type="range" id="seek" min="0" max="24" value="0" step=".05" aria-label="Playback position">
+          </div>
+        </div>
+      </div>
+      <div class="utilities">
+        <div class="file-actions">
+          <label class="local subtle"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg> Local audio
+            <input type="file" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.aac,.opus" id="local">
+          </label>
+          <button type="button" id="reset" class="subtle" hidden><svg class="icon" aria-hidden="true"><use href="#reset-icon"></use></svg> Use demo</button>
+        </div>
+        <div class="volume">
+          <button id="mute" class="link-icon" type="button" aria-label="Mute" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#volume-on"></use></svg></button>
+          <input id="volume" type="range" min="0" max="100" step="1" value="35" aria-label="Player volume">
+        </div>
+      </div>
+      <p id="load-status" class="notice" role="status" hidden></p>
+      <audio id="audio" loop playsinline preload="metadata" src="loop.mp3"></audio>
+      <noscript>Enable JavaScript to listen, or download the sample presets below.</noscript>
     </div>
-    <div class="presets" role="group" aria-label="Tuning">
-      <button type="button" aria-pressed="true" data-mode="0" data-summary="Listen for the attack and shape of the melody."><span>1</span>Vocal</button>
-      <button type="button" aria-pressed="false" data-mode="1" data-summary="Listen to the space between the keys and the hi-hats."><span>2</span>Live</button>
-      <button type="button" aria-pressed="false" data-mode="2" data-summary="Follow the low notes as they hang under the beat."><span>3</span>Warm</button>
-      <button type="button" aria-pressed="false" data-mode="3" data-summary="No filters. Playback level stays matched to the demo."><span>—</span>Flat</button>
-    </div>
-    <p id="hint" aria-live="polite">Listen for the attack and shape of the melody.</p>
-    <div class="transport">
-      <button id="play" type="button" aria-label="Play" aria-pressed="false"><svg class="icon start" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg><svg class="icon pause" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="4" d="M7 4v16M17 4v16"/></svg></button>
-      <div class="timeline">
-        <div class="track"><b id="track">Three Takes</b><button type="button" id="reset" hidden>Use demo</button><span id="clock">0:00 / 0:24</span></div>
-        <div class="scrub"><canvas id="wave" width="900" height="62" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="24" value="0" step=".05" aria-label="Playback position"></div>
+  </section>
+
+  <section class="desktop" id="install">
+    <div class="wrap desktop-grid">
+      <div class="intro">
+        <div class="kicker"><svg class="icon" aria-hidden="true"><use href="#windows"></use></svg> Windows 10 / 11 <span>·</span> TOPPING DX1 II</div>
+        <h2>ToneDeck</h2>
+        <ol>
+          <li>Quit the old tray app. Extract the ZIP and run <b>ToneDeck.exe</b>. Connect the DX1 II by USB. Use the gear to change languages.</li>
+          <li>Press <b>1, 2 or 3</b> to switch. After confirmation, use Backspace to compare the last two slots.</li>
+          <li>Drag points in the EQ editor. Use <b>Ctrl+L</b> for the library or <b>Ctrl+B</b> to compare a file.</li>
+        </ol>
+        <div class="actions">
+          <a class="button paper" href="https://github.com/bygaogao/pocket-eq/releases" target="_blank" rel="noreferrer">View releases <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+          <a class="plain" href="https://github.com/bygaogao/pocket-eq/blob/main/src/Guide.en.txt" target="_blank" rel="noreferrer">User guide <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+        </div>
+        <p class="build">0.11.0 Beta 3 <span>·</span> .NET Framework 4.8</p>
+      </div>
+      <div class="gallery">
+        <button type="button" id="preview" aria-label="Enlarge app preview" aria-haspopup="dialog">
+          <img id="screen" src="assets/images/active-en.png" width="768" height="700" loading="lazy" alt="ToneDeck with the Live slot confirmed">
+          <span class="expand"><svg class="icon" aria-hidden="true"><use href="#zoom"></use></svg></span>
+        </button>
+        <div class="tabs" role="group" aria-label="App previews">
+          <button type="button" data-shot="assets/images/active-en.png" aria-pressed="true">Panel</button>
+          <button type="button" data-shot="assets/images/mini-en.png" aria-pressed="false">Mini</button>
+          <button type="button" data-shot="assets/images/tray-en.png" aria-pressed="false">Tray</button>
+          <button type="button" data-shot="assets/images/editor-en.png" aria-pressed="false">Editor</button>
+          <button type="button" data-shot="assets/images/library-en.png" aria-pressed="false">Library</button>
+          <button type="button" data-shot="assets/images/set-en.png" aria-pressed="false">Player</button>
+        </div>
       </div>
     </div>
-    <p class="fine" id="status" role="status">Browser playback only. Your audio stays on this device.</p>
-    <noscript>Enable JavaScript for the player, or watch the film.</noscript>
-  </div>
-</section>
-<section id="install" class="paper">
-  <div class="wrap duo">
-    <div class="figure">
-      <div class="mock"><img id="screen" alt="Pocket EQ with sample names" src="widget.png" width="370" height="363" loading="lazy"></div>
-      <div class="toggle" role="group" aria-label="Preview mode"><button data-shot="widget.png" aria-pressed="true">Widget</button><button data-shot="mini.png" aria-pressed="false">Mini</button><button data-shot="tray.png" aria-pressed="false">Tray</button></div>
+  </section>
+
+  <section class="wrap sharing" id="share">
+    <div class="card-area">
+      <button type="button" id="expand-card" aria-label="View full-size preset card" aria-haspopup="dialog">
+        <img id="card-preview" width="1200" height="760" loading="lazy" src="examples/Vocal.png" alt="Vocal EQ curve and QR code">
+        <span class="expand"><svg class="icon" aria-hidden="true"><use href="#zoom"></use></svg></span>
+      </button>
     </div>
-    <div class="copy">
-      <div class="eyebrow">01 <span>/</span> Set up</div>
-      <h2>Three slots, one click<em>.</em></h2>
-      <ol>
-        <li><strong>Unzip the whole folder.</strong> Keep it in a permanent location. Run PocketEQ.exe and connect your DX1 II by USB.</li>
-        <li><strong>Start at low volume.</strong> Click a slot or press 1, 2 or 3 while the widget has focus. Names shown here are examples.</li>
-        <li><strong>Use the tray.</strong> Right-click to switch, left-click to restore. Sign-in startup is on by default. Turn it off in the menu.</li>
-      </ol>
-      <a class="inline" href="https://github.com/bygaogao/pocket-eq/blob/main/README.md#install">Read the full guide <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <div class="intro">
+      <div class="kicker">PEQ <span>/</span> PNG + TXT</div>
+      <h2>Preset cards</h2>
+      <p>Drop a sample card into ToneDeck to see its curve and settings. Choose Edit copy to make it your own.</p>
+      <div class="choices" role="group" aria-label="Sample presets">
+        <button type="button" data-preset="Vocal" aria-pressed="true">Vocal</button>
+        <button type="button" data-preset="Live" aria-pressed="false">Live</button>
+        <button type="button" data-preset="Warm" aria-pressed="false">Warm</button>
+      </div>
+      <div class="actions">
+        <a class="button primary" id="card" href="examples/Vocal.png" download><svg class="icon" aria-hidden="true"><use href="#download"></use></svg> Save PNG</a>
+        <a class="plain" id="txt" href="examples/Vocal.txt" download>Download TXT <svg class="icon" aria-hidden="true"><use href="#download"></use></svg></a>
+      </div>
     </div>
-  </div>
-</section>
-<section class="wrap duo sharing" id="share">
-  <div class="copy">
-    <div class="eyebrow">02 <span>/</span> Share</div>
-    <h2>Send the curve<em>.</em></h2>
-    <p>Try the three demo profiles as offline cards. Drag a PNG into Pocket EQ to preview the curve and save a TXT file. Confirm any hardware changes in TOPPING Home.</p>
-    <div class="choices" role="group" aria-label="Preview a card"><button type="button" data-preset="Vocal" aria-pressed="true">Vocal</button><button type="button" data-preset="Live" aria-pressed="false">Live</button><button type="button" data-preset="Warm" aria-pressed="false">Warm</button></div>
-    <div class="actions"><a class="button primary" id="card" href="examples/Vocal.png" download><svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>Save PNG</a><a class="inline" id="txt" href="examples/Vocal.txt" download>Get TXT <svg class="icon " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg></a></div>
-  </div>
-  <img id="card-preview" class="card-picture" width="1200" height="820" loading="lazy" src="examples/Vocal.png" alt="Example card with EQ response and QR code">
-</section>
-<section id="faq" class="wrap faq">
-  <h2>Before you listen<em>.</em></h2>
-  <div>
-   <details><summary>Does the demo change my DX1 II?</summary><p>No. It plays three original examples using Web Audio. Only the desktop app switches the three slots already saved on your device. Start quietly, especially if your own hardware EQ is on.</p></details>
-   <details><summary>How do official share codes work?</summary><p>Publish in TOPPING Home. Paste a public code into Pocket EQ to make a card. To receive one, use 导入分享, copy the code and finish the import on the official site. <a href="https://home.toppingaudio.com/peq">TOPPING Home ↗</a></p></details>
-   <details><summary>Which systems are supported?</summary><p>The beta targets the DX1 II on Windows 10 and 11 with .NET Framework 4.8. The desktop interface is in Simplified Chinese. An earlier build was checked on one DX1 II. This build was tested with simulated devices.</p></details>
-   <details><summary>How do I remove it?</summary><p>Turn off 开机启动, choose 退出 in the tray, then remove the extracted folder. Your EQ presets stay on the device.</p></details>
-  </div>
-</section>
+  </section>
+
+  <section class="wrap faq" id="faq">
+    <h2>FAQ</h2>
+    <div class="questions">
+      <details><summary>Does the player change my DAC?</summary>
+        <p>The player processes audio in your browser. Existing device EQ will also affect what you hear. Start quietly. The Windows app switches existing DX1 II slots. Lower the volume before turning off EQ.</p>
+      </details>
+      <details><summary>Can I use my own files?</summary>
+        <p>Choose Local audio, select an EQ slot, then use Load TXT or paste parameters with Ctrl+V. Include a preamp and up to ten PK, LSC or HSC filters. Your files stay in this browser. Long or large tracks use a plain progress bar. Reload to restore the examples.</p>
+      </details>
+      <details><summary>How do I tune while listening?</summary>
+        <p>Choose Tune and select a band. The buttons move by 0.5 dB and the slider by 0.1 dB. Use Original to compare. Done keeps edits in this tab. Trim affects playback only. Reserve 1 dB lowers the draft preamp when needed. To keep your edits, use Ctrl+S or Save TXT while tuning.</p>
+      </details>
+      <details><summary>Can I make an offline player with my own presets?</summary>
+        <p>In the Windows editor, press Ctrl+L and choose Build a player. Add the current draft or drop up to three TXT files or preset cards. Edit the labels, arrange the order and choose Save HTML. The file includes the demo recording, the chosen settings and the display labels. Source file names and local tracks stay out of the export.</p>
+      </details>
+      <details><summary>How does the ABX test work?</summary>
+        <p>Select two settings in turn. Choose ABX test. A is the current setting and B is the previous one. X is randomly chosen each round. Listen and identify X. Match preamps uses the lower preamp for both settings. Perceived loudness can still differ.</p>
+      </details>
+      <details><summary>How do I repeat a passage?</summary>
+        <p>Choose Loop at the start of a passage. Play or seek ahead, then choose Set end. Switch presets while the passage repeats. Choose Loop off to release it.</p>
+      </details>
+      <details><summary>Why does Original have a preamp?</summary>
+        <p>Original uses no filters and retains a −6.6 dB trim for comparison. The chart includes the preset preamp. If a preset peaks too high, the player adds attenuation during playback and leaves your file untouched.</p>
+      </details>
+      <details><summary>How do I apply a preset to my device?</summary>
+        <p>Open <a href="https://home.toppingaudio.com/peq" target="_blank" rel="noreferrer">TOPPING Home <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a> and connect your device. Choose the destination and export the current settings as a backup. Import a filter configuration or TOPPING share code. The change may take effect immediately. Check the slot and gain.</p>
+      </details>
+      <details><summary>How do I update or remove the app?</summary>
+        <p>Quit from the tray, extract the new ZIP and open the app. Under Settings, select Use this version to move an existing sign-in entry. To remove a build, disable its startup entry, quit and delete the program folder. Your local library stays separate.</p>
+      </details>
+    </div>
+  </section>
 </main>
-<footer class="wrap"><a href="https://github.com/bygaogao">不愧是高高 · @bygaogao</a><span>Independent project · MIT</span><a href="https://github.com/bygaogao/pocket-eq/issues/new/choose">Report an issue ↗</a></footer>
+<footer class="wrap">
+  <a href="https://github.com/bygaogao" target="_blank" rel="noreferrer">@bygaogao <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+  <a href="film.html">Pocket EQ · Original short film</a>
+  <a href="https://github.com/bygaogao/pocket-eq/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a>
+  <a href="https://github.com/bygaogao/pocket-eq/issues/new/choose" target="_blank" rel="noreferrer">Report an issue <svg class="icon" aria-hidden="true"><use href="#out"></use></svg></a>
+</footer>
+<dialog id="lightbox" aria-label="Larger preview">
+  <button type="button" id="dismiss" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#close"></use></svg></button>
+  <img id="large-preview" alt="">
+</dialog>
 </body>
 </html>

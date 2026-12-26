@@ -65,6 +65,57 @@ namespace PocketEQ
             return new string (b).Split(new char[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct PropertyKey
+        {
+            internal Guid format;
+            internal uint id;
+            internal PropertyKey(string guid,uint index) { format = new Guid(guid); id = index; }
+        }
+
+        [DllImport("cfgmgr32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+        static extern uint CM_Get_Device_Interface_PropertyW(string path,ref PropertyKey key,out uint type,
+            [Out] byte[] value,ref uint bytes,uint flags);
+        [DllImport("cfgmgr32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+        static extern uint CM_Locate_DevNodeW(out uint node,string id,uint flags);
+        [DllImport("cfgmgr32.dll", ExactSpelling=true)]
+        static extern uint CM_Get_Parent(out uint parent,uint node,uint flags);
+        [DllImport("cfgmgr32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+        static extern uint CM_Get_DevNode_PropertyW(uint node,ref PropertyKey key,out uint type,
+            [Out] byte[] value,ref uint bytes,uint flags);
+
+        // DEVPKEY_Device_InstanceId and DEVPKEY_Device_LocationPaths, as defined by devpkey.h.
+        // These optional Windows properties never affect the identity used by a write.
+        static string Location(string path)
+        {
+            try
+            {
+                var instanceId = new PropertyKey("78c34fc8-104a-4aca-9ea4-524d52996e57",256);
+                var paths = new PropertyKey("a45c254e-df1c-4efd-8020-67d146a850e0",37);
+                byte[] data = new byte[4096];
+                uint bytes = (uint)data.Length,type,node;
+                if (CM_Get_Device_Interface_PropertyW(path,ref instanceId,out type,data,ref bytes,0)!=0 ||
+                    type!=0x12 || bytes<4 || bytes>data.Length || bytes%2!=0) return "";
+                var instance = Encoding.Unicode.GetString(data,0,(int)bytes).TrimEnd('\0');
+                if (instance.Length == 0 || CM_Locate_DevNodeW(out node,instance,0)!=0) return "";
+                for (int i=0;i<3;i++)
+                {
+                    bytes = (uint)data.Length;
+                    if (CM_Get_DevNode_PropertyW(node,ref paths,out type,data,ref bytes,0)==0 &&
+                        type==0x2012 && bytes>=4 && bytes<=data.Length && bytes%2==0)
+                    {
+                        string value = Encoding.Unicode.GetString(data,0,(int)bytes);
+                        if (value.IndexOf("USB(",StringComparison.OrdinalIgnoreCase)>=0) return value;
+                    }
+                    uint parent;
+                    if (CM_Get_Parent(out parent,node,0)!=0) break;
+                    node = parent;
+                }
+            }
+            catch (EntryPointNotFoundException) { }
+            return "";
+        }
+
         static SafeFileHandle Get(string path, uint mode)
         {
             var h = CreateFileW(path, mode, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
@@ -105,6 +156,7 @@ namespace PocketEQ
         {
             var found = new List<Unit>();
             bool busy = false;
+            int denied = 0;
             foreach (string path in Paths())
             {
                 if (!path.ToUpperInvariant().Contains(@"HID#VID_152A&PID_8750&MI_"))
@@ -113,10 +165,12 @@ namespace PocketEQ
                 {
                     using (var h = Get(path, 0))
                         if (Match(h))
-                            found.Add(new Unit(path));
+                            found.Add(new Unit(path,Location(path)));
                 }
-                catch (Win32Exception)
+                catch (Win32Exception ex)
                 {
+                    if (ex.NativeErrorCode == 5 || ex.NativeErrorCode == 32 || ex.NativeErrorCode == 33)
+                        denied = ex.NativeErrorCode;
                     busy = true;
                 }
                 catch (IOException)
@@ -125,8 +179,9 @@ namespace PocketEQ
                 }
             }
 
+            if (found.Count == 0 && denied != 0) throw new Win32Exception(denied);
             if (found.Count == 0 && busy)
-                throw new DeviceMissing("USB 暂不可用，正在重试");
+                throw new DeviceMissing("USB 暂不可用");
             found.Sort((a, b) => String.CompareOrdinal(a.Key, b.Key));
             return found;
         }

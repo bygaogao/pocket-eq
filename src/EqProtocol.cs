@@ -85,8 +85,8 @@ namespace PocketEQ
             int current = Read(port);
             if (request == null || request.Destination == current)
                 return current;
-            // Abort a pending bypass if a knob, remote or another app changed EQ meanwhile.
-            if (request.Destination == 0 && request.From != current)
+            // Abort any stale gesture if a knob, remote or another app changed EQ meanwhile.
+            if (request.From != current || request.Withdrawn)
                 return current;
             port.Send(Packet(request.Destination));
             // Only retry the read. Never issue a second change when the acknowledgement is late.

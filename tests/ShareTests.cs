@@ -40,17 +40,30 @@ namespace PocketEQ
 
     internal sealed class VirtualDesktop : IDesktop
     {
-        internal string Opened, Text, SavedExtension;
+        internal string Opened, Text, SavedExtension, ChosenFile;
+        internal string[] ChosenFiles;
+        internal bool DenySave;
+        internal byte[] Player;
+        internal bool DenyPlayer;
+        public void Listen(ListeningPage page)
+        {
+            if (DenyPlayer) throw new IOException();
+            Player=page.Render();
+        }
         internal byte[] SavedFile;
+        internal bool DenyOpen, DenyPaste, CancelSave;
         internal BitmapSource Graphic;
         public void Open(string target)
         {
+            if (DenyOpen) throw new IOException();
             Opened = target;
         }
 
         public Func<PresetSource> Paste()
         {
-            return () => new PresetSource("", Text);
+            if (DenyPaste) throw new IOException("Clipboard unavailable");
+            string snapshot = Text;
+            return () => new PresetSource("", snapshot);
         }
 
         public void Copy(string text)
@@ -65,11 +78,15 @@ namespace PocketEQ
 
         public string Browse()
         {
-            return null;
+            return ChosenFile;
         }
+
+        public string[] BrowseSet() { return ChosenFiles; }
 
         public bool SaveFile(string name, string extension, byte[] bytes)
         {
+            if (DenySave) throw new IOException();
+            if (CancelSave) return false;
             SavedFile = bytes;
             SavedExtension = extension;
             return true;
@@ -78,41 +95,57 @@ namespace PocketEQ
 
     internal static partial class Tests
     {
-        const string TestExe = @"C:\示例路径\Pocket EQ\PocketEQ.exe";
+        const string TestExe = @"C:\示例路径\音色盘\ToneDeck.exe";
         const string NameExample = "人声 · Live 03";
         const string CodeExample = "DEMO8X27";
         const string LinkExample = "https://home.toppingaudio.com/peqs/example";
         const string Parameters = "Preamp: -4.0 dB\r\nFilter 1: ON LSC Fc 85 Hz Gain 2.5 dB Q 0.7\r\nFilter 2: ON PK Fc 320 Hz Gain -1.7 dB Q 1\r\nFilter 3: ON PK Fc 2200 Hz Gain 2.4 dB Q 0.9\r\nFilter 4: ON HSC Fc 8800 Hz Gain 1.5 dB Q 0.7\r\n";
-        static Presenter NewPresenter(Prefs prefs, Controller model)
-        {
-            var startup = new Startup(new VirtualStartup(), prefs, TestExe);
-            startup.Initialize(false);
-            return new Presenter(prefs, model, new VirtualDesktop(), startup);
-        }
-
         static void StartupTests()
         {
+            Assert(Product.Name == "音色盘 · ToneDeck" && Product.Title.StartsWith(Product.Name),"new product metadata and window title");
+            var oldLogin = new VirtualStartup { Value = "\"C:\\Apps\\PocketEQ.exe\" --tray" };
+            var previous = new Prefs(temp) { LaunchAtLogin = true };
+            var migrated = new Startup(oldLogin, previous, TestExe);
+            migrated.Refresh();
+            Assert(migrated.Enabled && oldLogin.Updates==0 && oldLogin.Value.Contains("PocketEQ.exe"),
+                "checking an existing installation must not redirect its login entry");
+            var buttons=new Presenter(previous,new Controller(new TestDevices()),new VirtualDesktop(),migrated);
+            buttons.Start(false,false); Wait(buttons);
+            Hit(buttons.Main.Panel,"settings");
+            Assert(Exists(buttons.Main.Panel,"startup-here") && !Exists(buttons.Main.Panel,"quiet") && oldLogin.Updates==0,
+                "settings distinguish another startup target before editing");
+            Capture(buttons.Main.Panel,"76-Choose-startup");
+            Hit(buttons.Main.Panel,"startup-here");
+            Assert(oldLogin.Value==Startup.Command(TestExe) && oldLogin.Updates==1,
+                "explicitly move an owned login registration instead of starting twice");
+            Assert(!Exists(buttons.Main.Panel,"startup-here") && Exists(buttons.Main.Panel,"quiet"),
+                "a verified migration enables the quiet sign-in preference");
+            buttons.Shutdown();
             var prefs = new Prefs(temp)
             {
                 LaunchAtLogin = null
             };
             var store = new VirtualStartup();
             var startup = new Startup(store, prefs, TestExe);
-            startup.Initialize(false);
-            Assert(startup.Enabled && store.Value == "\"" + TestExe + "\" --tray", "default register quoted path and quiet switch");
-            startup.Initialize(true);
+            startup.Refresh();
+            Assert(!startup.Enabled && store.Updates==0 && store.Value==null, "first launch performs no startup writes");
+            startup.Set(true);
+            Assert(startup.Enabled && store.Value == "\"" + TestExe + "\" --tray", "opt in registers a quoted path and quiet switch");
+            startup.Refresh();
             Assert(store.Updates == 1, "no extra registry writes on sign-in");
             startup.Set(false);
             Assert(store.Value == null && !startup.Enabled && new Prefs(temp).LaunchAtLogin == false, "opt-out persistent");
-            new Startup(store, new Prefs(temp), TestExe).Initialize(false);
+            new Startup(store, new Prefs(temp), TestExe).Refresh();
             Assert(store.Updates == 2, "opt-out respected on restart");
             startup.Set(true);
-            var moved = new Startup(store, new Prefs(temp), @"D:\Music Tools\PocketEQ.exe");
-            moved.Initialize(false);
-            Assert(store.Value == "\"D:\\Music Tools\\PocketEQ.exe\" --tray", "path migration");
+            var moved = new Startup(store, new Prefs(temp), @"D:\Music Tools\ToneDeck.exe");
+            moved.Refresh();
+            Assert(store.Value==Startup.Command(TestExe),"a trial copy leaves another active ToneDeck path alone");
+            moved.Set(true);
+            Assert(store.Value == "\"D:\\Music Tools\\ToneDeck.exe\" --tray", "path migration");
             store.Value = null;
             var removed = new Startup(store, new Prefs(temp), TestExe);
-            removed.Initialize(false);
+            removed.Refresh();
             Assert(store.Value == null && !removed.Enabled, "external removal respected");
             store.Value = "\"D:\\Different.exe\" --tray";
             int before = store.Updates;
@@ -121,13 +154,16 @@ namespace PocketEQ
             store.Value = null;
             store.Deny = true;
             moved.Set(true);
-            Assert(store.Value == null && moved.Error != "", "failed write is reported");
-            Throws<PathTooLongException>(() => Startup.Command(@"D:\" + new string ('a', 255) + @"\PocketEQ.exe"), "Windows Run length");
+            Assert(store.Value == null && moved.Error != "" && !moved.Enabled, "failed write reflects current registration");
+            Throws<PathTooLongException>(() => Startup.Command(@"D:\" + new string ('a', 255) + @"\ToneDeck.exe"), "Windows Run length");
             Throws<InvalidDataException>(() => Startup.Command("relative.exe"), "invalid executable path");
         }
 
         static void SharingTests()
         {
+            Assert(OfficialShare.Parse(" 7k3m-9qxa ").Code == "7K3M9QXA", "illustrated hyphenated code");
+            Assert(OfficialShare.Parse("分享码：7K3M-9QXA。").Code == "7K3M9QXA", "hyphenated code in a message");
+            Assert(!OfficialShare.Parse("分享码：7K3M9QXA 另一个 DEMO-1234").Valid, "reject ambiguous codes across formats");
             Assert(OfficialShare.Parse(" demo8x27 ").Code == CodeExample, "normalise pasted code");
             Assert(OfficialShare.Parse("HD 示例 分享码： " + CodeExample + "。").Code == CodeExample, "code in surrounding Chinese");
             Assert(OfficialShare.Parse("分享码 " + CodeExample + "\n" + Product.Home).Code == CodeExample, "message round trip");
@@ -170,168 +206,50 @@ namespace PocketEQ
 
             )
                 Throws<FormatException>(() => PeqFile.Parse(invalid), "bad PEQ file rejected");
-            var draft = new ShareDraft();
-            draft.Set(new PresetSource("样例", Parameters));
-            Assert(draft.Ready && draft.Name == "样例" && draft.CopyText() == p.ToText(), "direct file-only sharing");
-            draft.Set(new PresetSource("", CodeExample));
-            Assert(draft.Ready && draft.Peq.Count == 4 && draft.CopyText().Contains(CodeExample), "optional response with code");
-            Assert(!FileName.Safe("歌单/现场:01").Contains("/"), "output name");
+            var draft = new ShareData(new PresetSource("样例", Parameters));
+            Assert(draft.IsPreset && draft.Name == "样例" && draft.Raw == p.ToText(), "direct file-only sharing");
+            var official = new ShareData(new PresetSource("",CodeExample));
+            Assert(!official.IsPreset && official.Raw == CodeExample, "official shares never infer filters");
+            Throws<FormatException>(() => new ShareData(new PresetSource("误选",CodeExample), true), "a TXT file cannot silently become an official code");
+            Assert(FileName.Safe("现场") == "音色盘-现场" && !FileName.Safe("歌单/现场:01").Contains("/"), "output name");
+            foreach (string prefix in new[] { "音色盘-", "B面-", "Pocket EQ - " })
+                Assert(new ShareData(new PresetSource(prefix+"现场-卡片",Parameters)).Name=="现场","brand-safe re-import "+prefix);
+            Assert(new ShareData(new PresetSource("收藏 Pocket EQ - 现场",Parameters)).Name=="收藏 Pocket EQ - 现场","keep brand-like text inside a title");
+            Assert(PeqFile.Parse("\uFEFF\r\n"+Parameters+"\r\n").ToText()==p.ToText(),"BOM and CRLF import");
+            string full="Preamp: -4.0 dB\n";
+            for (int i=1;i<=10;i++) full+="Filter "+i+": "+(i==2?"OFF":"ON")+" PK Fc "+(i*130)+" Hz Gain -1.0 dB Q 0.8001\n";
+            var ten=PeqFile.Parse(full);
+            Assert(ten.Filters.Count==10 && ten.Count==9 && ten.ToText()==PeqFile.Parse(ten.ToText(true)).ToText(),"ten bands include non-default disabled filters");
         }
 
         static void CardTests()
         {
-            var preset = PeqFile.Parse(Parameters);
-            foreach (string style in new[]
+            var style = new Theme(new Prefs(temp));
+            foreach (string kind in new[]{"Code","Link","Txt","Long"})
             {
-                "Light",
-                "Dark",
-                "Iris"
-            }
-
-            )
-            {
-                var skin = style == "Iris" ? Skin.Parse(style, File.ReadAllText(Path.Combine(Asset.Root, "Skins", "Iris.skin"))) : Skin.Parse(style, Asset.Text(style + ".skin"));
-                foreach (string action in new[]
+                var entry=OfficialShare.Parse(kind=="Code"?CodeExample:kind=="Link"?LinkExample:"");
+                var active=entry.Valid ? null : PeqFile.Parse(Parameters);
+                string expected = kind=="Link" ? LinkExample : kind=="Code" ? CodeExample : active.ToText(true);
+                byte[] first=null;
+                foreach (string theme in new[]{"Sleeve","Night","Radio"})
                 {
-                    "Code",
-                    "Link",
-                    "Curve",
-                    "Txt"
-                }
-
-                )
-                {
-                    var entry = OfficialShare.Parse(action == "Link" ? LinkExample : action == "Txt" ? "" : CodeExample);
-                    var data = action == "Txt" || action == "Curve" ? preset : null;
-                    var pic = new Poster(skin).Render(NameExample, entry, data);
-                    string filename = Path.Combine(Asset.Root, "Sample-" + style + "-" + action + ".png");
-                    File.WriteAllBytes(filename, Poster.Encode(pic));
-                    Assert(pic.PixelWidth == 1200 && (pic.PixelHeight == 672 || pic.PixelHeight == 820), "card size " + action);
-                    string raw = ShareImage.ReadFile(filename);
-                    Assert(raw == (action == "Link" ? LinkExample : action == "Txt" ? preset.ToText(true) : CodeExample), "QR full roundtrip " + style + " " + action);
+                    style.Apply(new Prefs(temp){ Theme=theme });
+                    var graphic = new Poster(style.Common).Render(kind=="Long"?"中文长标题正在测试长字换行与长文件名":"现场","低频更有劲，空气感打开",entry,active);
+                    string file=Path.Combine(Asset.Root,"Sample-"+theme+"-"+kind+".png");
+                    byte[] data=Poster.Encode(graphic);
+                    File.WriteAllBytes(file,data);
+                    Assert(graphic.PixelWidth==1200 && graphic.PixelHeight==760,"1200 x 760 "+theme+" "+kind);
+                    Assert(ShareImage.ReadFile(file)==expected,"QR readback "+theme+" "+kind);
+                    if (first==null) first=data;
+                    else Assert(first.SequenceEqual(data),"one fixed paper card palette across themes "+theme+" "+kind);
                 }
             }
-        }
-
-        static IEnumerable<Button> Children(Panel panel)
-        {
-            foreach (UIElement child in panel.Children)
-            {
-                if (child is Button)
-                    yield return (Button)child;
-                if (child is Panel)
-                    foreach (var b in Children((Panel)child))
-                        yield return b;
-            }
-        }
-
-        static Button Action(Panel panel, string name)
-        {
-            return Children(panel).Single(b => AutomationProperties.GetName(b) == name);
-        }
-
-        static void TrayShot(TrayPanel tray, string name)
-        {
-            tray.Update();
-            var w = tray.View;
-            var root = (FrameworkElement)w.Content;
-            var size = new Size(w.Width, w.Height);
-            root.Measure(size);
-            root.Arrange(new Rect(size));
-            root.UpdateLayout();
-            var bmp = new RenderTargetBitmap((int)w.Width, (int)w.Height, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(root);
-            File.WriteAllBytes(Path.Combine(Asset.Root, name + ".png"), Poster.Encode(bmp));
-            var items = (Panel)((Border)root).Child;
-            Assert(items.DesiredSize.Height <= w.Height - 34, "tray fits " + name);
-        }
-
-        static void TrayAndShareUI()
-        {
-            var prefs = new Prefs(Path.Combine(temp, "member"))
-            {
-                LaunchAtLogin = null,
-                Mini = false,
-                Theme = "Light"
-            };
-            var bus = new Fake();
-            var host = new VirtualDesktop();
-            var store = new VirtualStartup();
-            var boot = new Startup(store, prefs, TestExe);
-            boot.Initialize(false);
-            var shell = new Presenter(prefs, new Controller(bus), host, boot);
-            shell.Preview(At(A, 2));
-            var tray = new TrayPanel(shell);
-            TrayShot(tray, "Tray");
-            shell.Preview(At(A, 1));
-            TrayShot(tray, "Tray-Vocal");
-            shell.Preview(At(A, 3));
-            TrayShot(tray, "Tray-Warm");
-            shell.Preview(At(A, 2));
-            tray.Update();
-            var rows = (Panel)((Border)tray.View.Content).Child;
-            Hit(Action(rows, "开机启动"));
-            Assert(!boot.Enabled && store.Value == null, "turn off at tray");
-            Hit(Action(rows, "开机启动"));
-            Assert(boot.Enabled, "turn on at tray");
-            Hit(Action(rows, "EQ1 Vocal"));
-            Assert(shell.Pending != null && shell.Pending.Destination == 1 && shell.Pending.Key == A.Key, "tray action bound to unit");
-            shell.Preview(new Snapshot { Error = "请用 USB 数据线连接 DX1 II" });
-            TrayShot(tray, "TrayOffline");
-            Assert(!Action(rows, "EQ1 预设 1").IsEnabled, "tray offline");
-            shell.Preview(At(B, 3));
-            shell.Go(Page.Skins);
-            Hit(Action(shell.ui.Rows, "深色模式"));
-            TrayShot(tray, "TrayDark");
-            shell.Go(Page.Skins);
-            Hit(Action(shell.ui.Rows, "浅色模式"));
-            var p = new Presenter(prefs, new Controller(bus), host, boot);
-            p.Preview(At(A, 1));
-            p.ShowStartupPreview();
-            Shot(p, "Welcome");
-            Hit(Action(p.ui.Rows, "开机启动"));
-            Assert(!boot.Enabled, "first launch opt-out");
-            Hit(Action(p.ui.Rows, "开机启动"));
-            Assert(boot.Enabled, "first launch opt-in");
-            Hit(Action(p.ui.Rows, "分享 EQ"));
-            Shot(p, "Share");
-            Hit(Action(p.ui.Rows, "在 TOPPING Home 发布"));
-            Assert(host.Opened == Product.Home, "official publish destination");
-            Hit(p.ui.Btn("ContextAction"));
-            Assert(host.Opened == Product.Shares, "official personal share list");
-            p.ApplyInput(new PresetSource("", CodeExample));
-            Shot(p, "ShareCode");
-            Hit(Action(p.ui.Rows, "生成分享卡片"));
-            Shot(p, "Card");
-            Hit(Action(p.ui.Rows, "复制分享文案"));
-            Assert(OfficialShare.Parse(host.Text).Code == CodeExample, "clipboard sharing text");
-            Hit(Action(p.ui.Rows, "复制图片"));
-            Assert(ShareImage.Read(host.Graphic) == CodeExample, "clipboard sharing bitmap");
-            Hit(Action(p.ui.Rows, "保存图片"));
-            Assert(host.SavedExtension == "png" && host.SavedFile.Length > 1000, "save graphic");
-            Hit(p.ui.Btn("Menu"));
-            Hit(Action(p.ui.Rows, "清空"));
-            p.ApplyInput(new PresetSource(NameExample, Parameters));
-            Shot(p, "ShareFile");
-            Hit(Action(p.ui.Rows, "生成分享卡片"));
-            Shot(p, "ParamCard");
-            Hit(Action(p.ui.Rows, "另存 TXT"));
-            Assert(host.SavedExtension == "txt" && PeqFile.Parse(Encoding.ASCII.GetString(host.SavedFile)).Count == 4, "file export");
-            p.Go(Page.Home);
-            Hit(Action(p.ui.Rows, "导入分享"));
-            Shot(p, "Receive");
-            p.ApplyInput(new PresetSource("", CodeExample));
-            Shot(p, "ReceiveCode");
-            Hit(Action(p.ui.Rows, "复制分享码并打开官网"));
-            Assert(host.Opened == Product.Home && host.Text == CodeExample, "copy code to official import");
-            p.ApplyInput(new PresetSource("", LinkExample));
-            Hit(Action(p.ui.Rows, "打开官方分享"));
-            Assert(host.Opened == LinkExample, "direct official link");
-            p.ApplyInput(PresetSource.Load(Path.Combine(Asset.Root, "Sample-Light-Txt.png")));
-            Hit(Action(p.ui.Rows, "预览 EQ 参数"));
-            Hit(Action(p.ui.Rows, "复制参数"));
-            Assert(PeqFile.Parse(host.Text).Count == 4, "receive QR into file");
-            Assert(bus.Writes == 0 && p.Pending == null, "share actions cannot initiate USB write");
+            var officialOnly=OfficialShare.Parse(CodeExample);
+            var poster = new Poster(style.Common);
+            Assert(Poster.Encode(poster.Render("","",officialOnly,PeqFile.Parse(Parameters))).SequenceEqual(
+                Poster.Encode(poster.Render("","",officialOnly,null))),"an official QR cannot include a stale curve");
+            Throws<FormatException>(()=>ShareImage.Read(null),"null image");
+            Throws<FormatException>(()=>PresetSource.Load("example.gif"),"unknown file type");
         }
     }
 }

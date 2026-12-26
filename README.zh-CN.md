@@ -1,78 +1,63 @@
-<p>
-  <a href="https://bygaogao.github.io/pocket-eq/film-zh.html">
-    <picture>
-      <source media="(max-width: 639px)" srcset="assets/cover-zh-compact.png">
-      <img src="assets/cover-zh.png" alt="Pocket EQ。同一首歌，三种听感。观看 24 秒短片。">
-    </picture>
-  </a>
-</p>
+# 音色盘 · ToneDeck
 
-**简体中文** · [English](README.md) · [短片 00:24 ↗](https://bygaogao.github.io/pocket-eq/film-zh.html) · [在线试听 ↗](https://bygaogao.github.io/pocket-eq/zh.html)<br>
-[下载 Windows 版](https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip) · [开始使用](#install) · [分享 EQ](#share) · [从源码构建](#build) · [版本记录](CHANGELOG.zh-CN.md)
+[English](README.md) · [发布版本](https://github.com/bygaogao/pocket-eq/releases) · [网页试听](https://bygaogao.github.io/pocket-eq/zh.html) · [使用指南](src/Guide.txt) · [版本记录](CHANGELOG.zh-CN.md)
 
-# 副歌还没唱完，来得及换个 EQ 吗？
+![音色盘主面板和桌面小条，现场档已确认](docs/share-zh.png)
 
-**右键点开托盘，选一档，接着听。**
+从 Windows 托盘切换 **TOPPING DX1 II** 的 EQ1、EQ2、EQ3。没有耳放时也能试听、调音、收藏和分享预设。
 
-Pocket EQ 把拓品 DX1 II 里存好的三组 EQ 放在桌面上。切换后，控件读取耳放返回的档位，再高亮对应的那一行。你可以给三档起名字，也可以把控件收成一条。
+## 先听一首熟悉的歌
 
-<p>
-  <a href="https://bygaogao.github.io/pocket-eq/zh.html#listen">
-    <picture>
-      <source media="(max-width: 639px) and (prefers-reduced-motion: reduce)" srcset="assets/switch-zh-compact.png">
-      <source media="(prefers-reduced-motion: reduce)" srcset="assets/switch-zh.png">
-      <source media="(max-width: 639px)" srcset="assets/switch-zh-compact.gif">
-      <img src="assets/switch-zh.gif" alt="在人声、现场、暖厚三组示例之间切换，右侧曲线显示前级补偿前的调音差异。">
-    </picture>
-  </a>
-</p>
+用浏览器打开文件名以 `player-zh.html` 结尾的独立试听页，或从源码目录打开 [docs/zh.html](docs/zh.html)。使用源码时请保留完整的 `docs` 文件夹。点唱片播放，也可以选择自己的音频。音频、导入的参数和盲听结果都留在浏览器里。
 
-[先用浏览器试听](https://bygaogao.github.io/pocket-eq/zh.html#listen)。同一段旋律，在人声、现场、暖厚三种听感之间来回切。也可以选自己的音乐。试听只在本地播放，不上传歌曲，不访问耳放。[下载示例卡片与 TXT](https://bygaogao.github.io/pocket-eq/zh.html#share)
+用同一段副歌试三档。**人声**把主唱推近，**现场**突出底鼓和镲片，**暖厚**增加中低频厚度、柔化高频。
 
-<a id="install"></a>
-## 一分钟上手
+- **对比**　按 1、2、3 换档，按 0 听原声。退格键在最近两档之间切换。点两次「选段循环」标出起点和终点，切档后继续听这一段。
+- **微调**　选前级或已启用的频段。加减键每次 0.5 dB，滑块每格 0.1 dB。用「听原稿」来回比较。「完成」暂存到当前页。微调时点「另存 TXT」或按 Ctrl+S（Mac 用 ⌘S）。有未导出的修改时，支持离开提醒的浏览器会在刷新或关闭前询问。
+- **盲听**　依次选两档，点「盲听」。每轮 X 随机取自 A 或 B，五轮结束后查看结果。「统一前级」临时采用两档中较低的有效前级，实际响度仍可能不同。
 
-**Windows 10 / 11** · .NET Framework 4.8 · **仅适配 DX1 II** · 简体中文
+原声不加滤波。公开示例的原声前级为 −6.6 dB。从调音台试听时，原声参照打开时草稿的有效前级，最高为 −1 dB。播放器会按估算峰值额外衰减，试听补偿只影响播放。若耳放已开启均衡，网页滤波会和设备的 EQ 叠加。
 
-1. 先退出旧版。[下载 Windows 压缩包](https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/pocket-eq-v0.10.0-beta.1-windows.zip)，完整解压到固定目录，运行 `PocketEQ.exe`。本测试版未签名。[校验文件](https://github.com/bygaogao/pocket-eq/releases/download/v0.10.0-beta.1/SHA256SUMS.txt)
-2. 用 USB 数据线连接 DX1 II。接了多台时，点顶部设备标识选择。不同 EQ 的响度可能不同，先调低音量。
-3. 点击 **EQ1、EQ2、EQ3**。浮窗获得焦点时也能按 **1、2、3**。切档不会改动耳放的音量或增益设置。
+## 在 Windows 上切档
 
-**默认开启开机启动。** 下次登录 Windows 时只驻留托盘。可在菜单或右键托盘中关闭「开机启动」。移除程序前，先关闭该选项，再点「退出」并删除解压目录。
+**0.11.0 Beta 3** 适用于 Windows 10 / 11，需要 .NET Framework 4.8。本版未签名。可在[发布列表](https://github.com/bygaogao/pocket-eq/releases)选择对应的 Windows ZIP，或[从当前源码构建](src/README.md)。
 
-| 操作 | 效果 |
-|---|---|
-| 左键点击托盘图标 | 唤回控件 |
-| 右键点击托盘图标 | 直接切档、分享、导入或退出 |
-| 双击标题栏空白处 | 切换迷你模式 |
-| 点击 × | 收到托盘 |
-| 档位名称 | 只修改本机备注，保留耳放内的配置名称 |
-| 外观与皮肤 | 跟随系统、浅色、深色或[自定义皮肤](src/SKINS.md) |
+1. 从托盘退出旧版。把整个 ZIP 解压到固定目录，运行 `ToneDeck.exe`。中文系统首次打开显示简体中文，其他系统显示英文，点齿轮可以切换。
+2. 用 USB 数据线连接 DX1 II。接入多台时，先在右上角选择设备。点一个档位，等耳放确认后，该档会高亮。
+3. 用退格键来回比较最近确认的两档。右键托盘图标也能直接切档，或在设置里打开桌面小条。
 
-<a id="share"></a>
-## 把调音发给朋友
+**关闭均衡前先调低音量或摘下耳机。** 进入直通时音量可能突然升高。若接入时已经直通，开启均衡需先选档。结果未知时点「重新读取」，程序不会自动重发切换指令。
 
-**用官方分享码。** 在 [TOPPING Home](https://home.toppingaudio.com/peq) 选中配置，点击「分享到社区」。把官网生成的八位分享码或支持的公开链接粘回「分享 EQ」制卡。接收方点「导入分享」，复制分享码，在官网选择「导入 → 分享码导入」。
+| 操作 | 功能 |
+| --- | --- |
+| 在面板或托盘菜单按 1、2、3 | 选择对应档位 |
+| 退格键 | 切回上一档 |
+| 在面板选中一档按 F2 | 修改本机名称 |
+| 在面板按 Ctrl+V | 预览刚复制的文件、卡片、参数或分享码 |
+| Ctrl+Alt 或 Ctrl+Shift 加 1–4 | 可选的全局快捷键，前三个切档，第四个来回比较 |
 
-**用离线卡片。** 选择官网导出的 PEQ TXT 文件，生成带参数二维码的 PNG。接收方把图片拖入控件，就能预览并另存 TXT。若同时提供分享码和文件，二维码优先携带官方分享，曲线由文件绘制。
+## 调音与分享
 
-写入前，请备份目标档位。登录、发布和写入新参数都在 TOPPING Home 确认。
+![调音台中的十个频段、实线草稿与虚线对照](docs/assets/images/editor-zh.png)
 
-<a id="build"></a>
-## 从源码构建
+点面板底部的推子图标，打开 TXT 或预设卡片。横向拖动频点改变频率，纵向改变增益。按住 Shift 开始拖动可微调，Esc 取消。Ctrl+L 打开预设库，Ctrl+B 选另一份文件对照，Ctrl+Enter 在本机试听当前草稿。
 
-在 Windows 上安装 .NET Framework 4.8 后，从仓库根目录打开 PowerShell。
+点「另存 TXT」保留参数，点「制作卡片」生成带曲线和二维码的 PNG。接收方把图片拖进音色盘即可读回参数。可以试试[人声](docs/examples/Vocal-zh.png)、[现场](docs/examples/Live-zh.png)或[暖厚](docs/examples/Warm-zh.png)。官方分享码和公开链接另有入口。
+
+想把自己的几份调音放在一起听，可以在预设库点**「组合试听」**。拖入 1–3 份 TXT 或预设卡片，也可以加入当前草稿。填写显示名，排好顺序，点「另存 HTML」。用浏览器打开这一份文件就能试听和盲听。文件包含所选参数、填写的显示名和内置示例音频，源文件名与本地歌曲不会写入。
+
+主面板控制耳放里已有的档位和均衡开关，调音台处理本地文件。要把新参数应用到耳放，请在 [TOPPING Home](https://home.toppingaudio.com/peq) 选中目标档位，先导出当前配置备份，再导入 TXT。导入可能立即生效，请核对前级与频段。
+
+## 设置与开发
+
+首次使用默认关闭登录自启。试用新版会保留已有启动路径，点「改用此版本」才会迁移。设置和收藏放在 `%LOCALAPPDATA%\bygaogao\ToneDeck`。移除程序前先关闭该版本的自启，再退出并删除程序文件夹。
+
+在仓库根目录用 PowerShell 构建并运行隔离测试。
 
 ~~~powershell
-.\src\Build.ps1 -Test
+.\src\Build.ps1 -Test -WindowTest
 ~~~
 
-首次构建从 NuGet 获取固定版本的 ZXing.Net 并校验文件。离线检查使用模拟设备，渲染实际 WPF 组件，不接触真实 USB、启动项或剪贴板。[测试结果](tests/results.md) · [实机复核清单](tests/README.md) · [代码结构](src/README.md)
+[构建和打包](src/README.md) · [测试](tests/README.md) · [结果与范围](tests/results.md) · [自定义皮肤](src/SKINS.md) · [素材与组件](docs/credits.md) · [MIT 许可](LICENSE)
 
-早期构建已在一台 DX1 II 上验证三个档位。Beta 01 尚未重新实机验证。如果机器的 EQ 灯闪烁，请按[官方说明书](https://dl.topping.audio/um/DX1_II_V1.2_EN.pdf#page=5)检查播放格式。
-
----
-
-开发者 [不愧是高高 · @bygaogao](https://github.com/bygaogao) · [MIT](LICENSE) · [反馈问题](https://github.com/bygaogao/pocket-eq/issues/new/choose)
-
-本项目为第三方同好工具，与 TOPPING 无隶属关系。[第三方说明](src/Notices.txt) · [DM Sans 字体许可](docs/OFL.txt)
+[早期版本 Pocket EQ](https://github.com/bygaogao/pocket-eq/releases/tag/v0.10.0-beta.1) · 不愧是高高 [@bygaogao](https://github.com/bygaogao)

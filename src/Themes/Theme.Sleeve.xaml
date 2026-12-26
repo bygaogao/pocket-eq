@@ -1,0 +1,117 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+  <!-- 字体栈（CSS 变量 font-ui；三份皮肤都提供，保证换肤时键不残留） -->
+  <FontFamily x:Key="Font.Ui">DM Sans, Microsoft YaHei UI, Microsoft YaHei, Noto Sans SC</FontFamily>
+
+  <!-- 颜色语义键（CSS 变量语义名 → Color.X / Brush.X） -->
+  <Color x:Key="Color.BgDesktopApp">#FFFAF5EA</Color>
+  <SolidColorBrush x:Key="Brush.BgDesktopApp" Color="{StaticResource Color.BgDesktopApp}"/>
+  <Color x:Key="Color.BgRaised">#FFFFFBF3</Color>
+  <SolidColorBrush x:Key="Brush.BgRaised" Color="{StaticResource Color.BgRaised}"/>
+  <Color x:Key="Color.BgSunken">#FFEFE7D8</Color>
+  <SolidColorBrush x:Key="Brush.BgSunken" Color="{StaticResource Color.BgSunken}"/>
+  <Color x:Key="Color.SurfaceHover">#FFF2EADB</Color>
+  <SolidColorBrush x:Key="Brush.SurfaceHover" Color="{StaticResource Color.SurfaceHover}"/>
+  <Color x:Key="Color.SurfacePress">#FFE7DCC8</Color>
+  <SolidColorBrush x:Key="Brush.SurfacePress" Color="{StaticResource Color.SurfacePress}"/>
+  <Color x:Key="Color.SurfaceActive">#FF171411</Color>
+  <SolidColorBrush x:Key="Brush.SurfaceActive" Color="{StaticResource Color.SurfaceActive}"/>
+  <Color x:Key="Color.Text">#FF1B1814</Color>
+  <SolidColorBrush x:Key="Brush.Text" Color="{StaticResource Color.Text}"/>
+  <Color x:Key="Color.Text2">#FF655C4F</Color>
+  <SolidColorBrush x:Key="Brush.Text2" Color="{StaticResource Color.Text2}"/>
+  <Color x:Key="Color.Text3">#FF6C6254</Color>
+  <SolidColorBrush x:Key="Brush.Text3" Color="{StaticResource Color.Text3}"/>
+  <Color x:Key="Color.TextOnActive">#FFFAF4E8</Color>
+  <SolidColorBrush x:Key="Brush.TextOnActive" Color="{StaticResource Color.TextOnActive}"/>
+  <Color x:Key="Color.TextOnActive2">#FFBDB2A0</Color>
+  <SolidColorBrush x:Key="Brush.TextOnActive2" Color="{StaticResource Color.TextOnActive2}"/>
+  <Color x:Key="Color.Border">#FFDDD3C1</Color>
+  <SolidColorBrush x:Key="Brush.Border" Color="{StaticResource Color.Border}"/>
+  <Color x:Key="Color.BorderStrong">#FFB9AD98</Color>
+  <SolidColorBrush x:Key="Brush.BorderStrong" Color="{StaticResource Color.BorderStrong}"/>
+  <Color x:Key="Color.Accent">#FFFF5A36</Color>
+  <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}"/>
+  <Color x:Key="Color.AccentInk">#FFFFFFFF</Color>
+  <SolidColorBrush x:Key="Brush.AccentInk" Color="{StaticResource Color.AccentInk}"/>
+  <Color x:Key="Color.AccentSoft">#FFFFE2D7</Color>
+  <SolidColorBrush x:Key="Brush.AccentSoft" Color="{StaticResource Color.AccentSoft}"/>
+  <Color x:Key="Color.AccentText">#FFA83212</Color>
+  <SolidColorBrush x:Key="Brush.AccentText" Color="{StaticResource Color.AccentText}"/>
+  <Color x:Key="Color.ActionBg">#FF171411</Color>
+  <SolidColorBrush x:Key="Brush.ActionBg" Color="{StaticResource Color.ActionBg}"/>
+  <Color x:Key="Color.ActionText">#FFFAF4E8</Color>
+  <SolidColorBrush x:Key="Brush.ActionText" Color="{StaticResource Color.ActionText}"/>
+  <Color x:Key="Color.ActionHover">#FF2C251E</Color>
+  <SolidColorBrush x:Key="Brush.ActionHover" Color="{StaticResource Color.ActionHover}"/>
+  <Color x:Key="Color.BtnBg">#00000000</Color>
+  <SolidColorBrush x:Key="Brush.BtnBg" Color="{StaticResource Color.BtnBg}"/>
+  <Color x:Key="Color.BtnText">#FF1B1814</Color>
+  <SolidColorBrush x:Key="Brush.BtnText" Color="{StaticResource Color.BtnText}"/>
+  <Color x:Key="Color.BtnBorder">#FFC9BEA9</Color>
+  <SolidColorBrush x:Key="Brush.BtnBorder" Color="{StaticResource Color.BtnBorder}"/>
+  <Color x:Key="Color.BtnHover">#FFF0E7D6</Color>
+  <SolidColorBrush x:Key="Brush.BtnHover" Color="{StaticResource Color.BtnHover}"/>
+  <Color x:Key="Color.Ok">#FF196F43</Color>
+  <SolidColorBrush x:Key="Brush.Ok" Color="{StaticResource Color.Ok}"/>
+  <Color x:Key="Color.OkSoft">#FFDCEFE2</Color>
+  <SolidColorBrush x:Key="Brush.OkSoft" Color="{StaticResource Color.OkSoft}"/>
+  <Color x:Key="Color.Warn">#FF8A4A08</Color>
+  <SolidColorBrush x:Key="Brush.Warn" Color="{StaticResource Color.Warn}"/>
+  <Color x:Key="Color.WarnSoft">#FFFFF0D2</Color>
+  <SolidColorBrush x:Key="Brush.WarnSoft" Color="{StaticResource Color.WarnSoft}"/>
+  <Color x:Key="Color.WarnLine">#FFD18A22</Color>
+  <SolidColorBrush x:Key="Brush.WarnLine" Color="{StaticResource Color.WarnLine}"/>
+  <Color x:Key="Color.WarnHatch">#3DD18A22</Color>
+  <SolidColorBrush x:Key="Brush.WarnHatch" Color="{StaticResource Color.WarnHatch}"/>
+  <Color x:Key="Color.Danger">#FFB3261E</Color>
+  <SolidColorBrush x:Key="Brush.Danger" Color="{StaticResource Color.Danger}"/>
+  <Color x:Key="Color.DangerSoft">#FFFBE6E0</Color>
+  <SolidColorBrush x:Key="Brush.DangerSoft" Color="{StaticResource Color.DangerSoft}"/>
+  <Color x:Key="Color.DangerLine">#FFE3A79E</Color>
+  <SolidColorBrush x:Key="Brush.DangerLine" Color="{StaticResource Color.DangerLine}"/>
+  <Color x:Key="Color.Unknown">#FF6542A6</Color>
+  <SolidColorBrush x:Key="Brush.Unknown" Color="{StaticResource Color.Unknown}"/>
+  <Color x:Key="Color.UnknownSoft">#FFEEE6FA</Color>
+  <SolidColorBrush x:Key="Brush.UnknownSoft" Color="{StaticResource Color.UnknownSoft}"/>
+  <Color x:Key="Color.UnknownLine">#FFB9A3E3</Color>
+  <SolidColorBrush x:Key="Brush.UnknownLine" Color="{StaticResource Color.UnknownLine}"/>
+  <Color x:Key="Color.Focus">#FF1D56C9</Color>
+  <SolidColorBrush x:Key="Brush.Focus" Color="{StaticResource Color.Focus}"/>
+  <Color x:Key="Color.FocusHalo">#FFFAF5EA</Color>
+  <SolidColorBrush x:Key="Brush.FocusHalo" Color="{StaticResource Color.FocusHalo}"/>
+  <Color x:Key="Color.Scrim">#7A1C140A</Color>
+  <SolidColorBrush x:Key="Brush.Scrim" Color="{StaticResource Color.Scrim}"/>
+  <Color x:Key="Color.Slot1">#FFE0562F</Color>
+  <SolidColorBrush x:Key="Brush.Slot1" Color="{StaticResource Color.Slot1}"/>
+  <Color x:Key="Color.Slot2">#FF2C7A72</Color>
+  <SolidColorBrush x:Key="Brush.Slot2" Color="{StaticResource Color.Slot2}"/>
+  <Color x:Key="Color.Slot3">#FFB5851F</Color>
+  <SolidColorBrush x:Key="Brush.Slot3" Color="{StaticResource Color.Slot3}"/>
+
+  <!-- 面板描边（CSS 变量 panel-border：1px solid #DDD3C1） -->
+  <SolidColorBrush x:Key="Brush.PanelBorder" Color="#FFDDD3C1"/>
+
+  <!-- 圆角（CSS 变量 radius-*） -->
+  <CornerRadius x:Key="Radius.Panel">18</CornerRadius>
+  <CornerRadius x:Key="Radius.Card">14</CornerRadius>
+  <CornerRadius x:Key="Radius.Row">14</CornerRadius>
+  <CornerRadius x:Key="Radius.Control">10</CornerRadius>
+  <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
+
+  <!-- 描边粗细（CSS 变量 border-w、border-strong-w、panel-border） -->
+  <Thickness x:Key="Thickness.Border">1</Thickness>
+  <Thickness x:Key="Thickness.BorderStrong">1</Thickness>
+  <Thickness x:Key="Thickness.PanelBorder">1</Thickness>
+
+  <!-- 间距、阴影原文、字距、大小写 -->
+  <sys:String x:Key="Shadow.Card">0 18px 44px rgba(40,27,12,.26),0 2px 6px rgba(40,27,12,.14)</sys:String>
+  <sys:String x:Key="Shadow.Pop">0 12px 30px rgba(40,27,12,.22),0 2px 5px rgba(40,27,12,.12)</sys:String>
+  <sys:String x:Key="Shadow.Active">0 8px 18px rgba(23,20,17,.20)</sys:String>
+  <sys:Double x:Key="Size.RowGap">8</sys:Double>
+  <sys:Double x:Key="Size.EyebrowTrackingEm">0.08</sys:Double>
+  <sys:String x:Key="String.LabelTransform">none</sys:String>
+
+</ResourceDictionary>

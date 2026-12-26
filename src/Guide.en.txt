@@ -1,0 +1,99 @@
+音色盘
+ToneDeck   0.11.0 Beta 3
+
+Start
+  Use Windows 10 or 11 with .NET Framework 4.8. Switching hardware slots requires a TOPPING DX1 II.
+  Quit the previous version from its tray menu. Extract the whole ZIP to a permanent folder.
+  Run ToneDeck.exe. New installations use Chinese on Chinese systems and English elsewhere.
+  Use the gear to change languages. Sign-in startup is off on a new installation.
+  Connect the DAC by USB. If more than one is present, choose one at the upper right.
+
+Compare two slots
+  Press 1, 2 or 3. Once the DAC confirms the slot and it lights up, select another.
+  Use Backspace or the two-way arrow to alternate between the two confirmed slots.
+  Disconnecting, bypassing EQ, sleeping or switching to an external profile clears the pair.
+  If a change is unconfirmed, choose Read again. ToneDeck never retries a switch automatically
+  or redirects it to another device. If the device is busy, close the other app and retry.
+
+Everyday controls
+  Click the tray icon for the panel. Right-click to choose a slot or open the editor or Share.
+  A number on the icon identifies the confirmed slot. Use the arrow keys, Enter or Esc.
+  Focus a slot in the panel and press F2 to rename it locally. Clear its name to reset it.
+  Press Ctrl+V in the panel to preview a copied file, picture, PEQ text or share code.
+  Turn on the mini bar in Settings. Drag the record to move it. Double-click to open the panel.
+  Under Shortcuts & alerts, choose Ctrl+Alt or Ctrl+Shift. Add 1, 2 or 3 to switch, or 4 to compare.
+  Global shortcuts are optional and off by default. If a combination is busy, try the other group.
+  Switching is suspended while editing or confirming an action.
+
+Bypass
+  Turning EQ off can increase the volume suddenly. Turn it down or remove your headphones first.
+  When enabling EQ, restore a slot confirmed on this connection or select a different slot.
+  Select EQ1, EQ2 or EQ3 if the device started in bypass or the previous preset was external.
+  ToneDeck does not change system volume, amplifier gain or output routing.
+
+EQ editor
+  Click the sliders icon. The editor and sharing tools work without a connected device.
+  Press Ctrl+O to open TXT or a card, or drag a file into the editor.
+  Type an exact value or move a slider. Drag a graph point horizontally for frequency and
+  vertically for gain. Hold Shift when starting a drag for fine control. Esc cancels.
+  Ctrl+Z undoes the last edit. Ctrl+Y redoes it.
+  The dashed line shows the original or a reference. Use Ctrl+B to choose another file.
+  Hover over the graph to compare values at the same frequency.
+  The graph estimates response at 48 kHz from 20 Hz to 20 kHz, including the preamp.
+  The peak estimate covers the full 0–24 kHz range, including frequencies outside the graph.
+  Reserve 1 dB only lowers the local preamp.
+  Reduce band gains if the supported preamp range is insufficient.
+  Ctrl+S saves a new TXT. Hiding the editor keeps the draft in memory. Save before quitting.
+
+Library
+  Press Ctrl+L. Click an example or saved name to open it. Compare adds its curve to the graph.
+  Listen to all three opens the bundled examples. Device presets with similar names may differ.
+  Save preset stores a separate TXT in your local library. Existing files are never overwritten.
+  Use Open folder to back up, rename or move your files. Then refresh the list.
+
+Custom player
+  Press Ctrl+L in the editor. Choose Build a player. Add draft takes a snapshot of the current draft.
+  Use Ctrl+O to select TXT files or cards. You can also drop up to three files together.
+  If one file fails to load, the existing set stays as it was.
+  Enter a display label of 1–12 characters per preset. Use the arrows to reorder or × to remove.
+  Ctrl+Enter previews the set. Ctrl+S saves the HTML. Esc returns to the library.
+  Your working set stays in memory until exit. The saved page includes the chosen settings,
+  labels and demo recording. Source filenames and local tracks stay out of the export.
+  Use Save TXT to keep any subsequent changes made in the browser.
+
+Offline player
+  Press Ctrl+Enter in the editor to audition the draft and any distinct original or reference.
+  ToneDeck creates a temporary page and tries to remove it on the next preview or normal exit.
+  Click the record to start. You can also pick an audio file. Files stay in the browser.
+  The player adds EQ to your existing audio path, including any EQ already active on the DAC.
+  Use 1–3 to select a sound, 0 to hear the unfiltered reference and Backspace to compare.
+  The examples use a −6.6 dB reference. For drafts and custom players, Flat uses the
+  first preset’s effective preamp at opening, capped at −1 dB. Mark both ends with Loop.
+  Click it again to clear.
+  Tune adjusts the preamp or band gain. Use the buttons for 0.5 dB or the slider for 0.1 dB.
+  Use Backspace to compare with the original. Trim affects playback only.
+  Reserve 1 dB can lower the draft preamp. Done keeps changes in this tab.
+  While tuning, use Ctrl+S or Save TXT. Open that file in the editor to continue.
+  Choose two settings in turn, then ABX test. Listen to A, B and X. Decide which one X matches.
+  Match preamps temporarily uses the lower setting. Perceived loudness may still differ.
+  You will see the results after five trials.
+
+Share and import
+  Choose Make card in the editor or open a PEQ file in Share. Save a PNG or copy the picture.
+  Receive accepts files, pasted images, PEQ text, TOPPING share codes and public links.
+  If a compressed image fails, request the original PNG or TXT. View code or link details in TOPPING Home.
+  Editing, saving and sharing do not apply filter settings to a device.
+  To apply a TXT, connect the device in TOPPING Home and select the destination slot.
+  Export the existing preset as a backup before importing the filter configuration.
+  The import may take effect immediately. Check the preamp and bands.
+
+Updates and removal
+  Quit from the tray menu or Settings before running another copy. Settings stay on this PC.
+  Trying a new build leaves an existing sign-in entry alone. Choose Use this version to move it.
+  To remove a build, disable its startup entry, quit, then delete its program folder.
+  Preferences and saved presets are kept separately.
+  Settings   %LOCALAPPDATA%\bygaogao\ToneDeck\preferences.v1
+  Presets    %LOCALAPPDATA%\bygaogao\ToneDeck\Presets
+
+不愧是高高 · @bygaogao
+https://github.com/bygaogao/pocket-eq

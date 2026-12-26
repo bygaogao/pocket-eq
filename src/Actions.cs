@@ -1,170 +1,29 @@
-using System;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Automation;
-using System.Windows.Media;
-using System.Windows.Shapes;
-using System.Windows.Controls.Primitives;
-
 namespace PocketEQ
 {
-    internal sealed partial class Components
+    // Geometry in the 24-unit grid shared with the design files.
+    internal static class Art
     {
-        internal const string SendIcon = "M2,9 L16,2 L10,16 L8,10 Z M8,10 L16,2";
-        internal const string ImportIcon = "M9,2 V11 M5,7 L9,11 L13,7 M2,11 V14 Q2,16 4,16 H14 Q16,16 16,14 V11";
-        internal const string FolderIcon = "M1.5,5 V4 Q1.5,3 3,3 H7 L9,5 H15 Q16.5,5 16.5,6 V14 Q16.5,15 15,15 H3 Q1.5,15 1.5,14 Z M2,7 H16";
-        internal const string CopyIcon = "M6,6 H15 V16 H6 Z M3,12 V2 H12";
-        internal const string LinkIcon = "M7,3 H3 V15 H15 V11 M9,9 L16,2 M10.5,2 H16 V7.5";
-        internal const string PhotoIcon = "M2,3 H16 V15 H2 Z M3,13 L7,8 L10,11 L13,8 L16,11 M12,6 L12.3,6.3";
-        internal const string GearIcon = "M3,4 H15 M3,9 H15 M3,14 H15 M6,2 V6 M12,7 V11 M7,12 V16";
-        internal const string CloseIcon = "M4,4 L14,14 M14,4 L4,14";
-        internal static void Token(FrameworkElement element, DependencyProperty property, string key)
-        {
-            element.SetResourceReference(property, key);
-        }
-
-        internal static TextBlock Line(string text, string color = "Secondary", double size = 13, bool strong = false)
-        {
-            var t = Label(text);
-            t.FontSize = size;
-            if (color != null)
-                Token(t, TextBlock.ForegroundProperty, color);
-            if (strong)
-                t.FontWeight = FontWeights.SemiBold;
-            return t;
-        }
-
-        internal static FrameworkElement WithGlyph(string title, string icon)
-        {
-            if (string.IsNullOrEmpty(icon))
-                return Line(title, null, 13, true);
-            var horizontal = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var glyph = new Path
-            {
-                Data = Geometry.Parse(icon),
-                Margin = new Thickness(0, 0, 6, 0)
-            };
-            glyph.SetResourceReference(FrameworkElement.StyleProperty, "Glyph");
-            horizontal.Children.Add(glyph);
-            horizontal.Children.Add(Line(title, null, 12.5, true));
-            return horizontal;
-        }
-
-        internal static Button ActionButton(string caption, Action action, string style = "DataButton", string glyph = "")
-        {
-            var b = new Button
-            {
-                Content = WithGlyph(caption, glyph)
-            };
-            b.SetResourceReference(FrameworkElement.StyleProperty, style);
-            AutomationProperties.SetName(b, caption);
-            b.Click += (s, e) => action();
-            return b;
-        }
-
-        internal static Border Divider(double top = 8, double bottom = 8)
-        {
-            var line = new Border
-            {
-                Height = 1,
-                Margin = new Thickness(1, top, 1, bottom)
-            };
-            Token(line, Border.BackgroundProperty, "Border");
-            return line;
-        }
-
-        internal static UniformGrid Pair(Button left, Button right, double top = 6)
-        {
-            var bar = new UniformGrid
-            {
-                Rows = 1,
-                Columns = 2,
-                Margin = new Thickness(0, top, 0, 1)
-            };
-            left.Margin = new Thickness(0, 0, 4, 0);
-            right.Margin = new Thickness(4, 0, 0, 0);
-            bar.Children.Add(left);
-            bar.Children.Add(right);
-            return bar;
-        }
-
-        internal static UIElement SwitchRow(string name, bool value, Action action)
-        {
-            var row = new DockPanel
-            {
-                Margin = new Thickness(10, 2, 3, 1),
-                Height = 36
-            };
-            var toggle = new Button
-            {
-                ToolTip = name
-            };
-            toggle.SetResourceReference(FrameworkElement.StyleProperty, "Switch");
-            Select(toggle, value);
-            AutomationProperties.SetName(toggle, name);
-            AutomationProperties.SetHelpText(toggle, value ? "已开启" : "已关闭");
-            toggle.Click += (s, e) => action();
-            DockPanel.SetDock(toggle, Dock.Right);
-            row.Children.Add(toggle);
-            var label = Line(name);
-            label.Cursor = System.Windows.Input.Cursors.Hand;
-            label.MouseLeftButtonUp += (s, e) => action();
-            row.Children.Add(label);
-            return row;
-        }
-
-        internal TextBlock Caption(string text)
-        {
-            var t = Line(text, "Muted", 12);
-            t.Margin = new Thickness(3, 7, 2, 5);
-            Rows.Children.Add(t);
-            return t;
-        }
-
-        internal TextBox Input(string name, string value, int length)
-        {
-            var text = new TextBox
-            {
-                Style = (Style)Window.FindResource("TextField"),
-                MaxLength = length,
-                Text = value,
-                Height = 36
-            };
-            AutomationProperties.SetName(text, name);
-            return text;
-        }
-
-        internal Button Primary(string label, Action action, string icon = "")
-        {
-            var button = ActionButton(label, action, "Primary", icon);
-            button.Margin = new Thickness(0, 9, 0, 0);
-            Rows.Children.Add(button);
-            return button;
-        }
-
-        internal static UIElement ShareButtons(Action send, Action receive)
-        {
-            return Pair(ActionButton("分享 EQ", send, "DataButton", SendIcon), ActionButton("导入分享", receive, "DataButton", ImportIcon), 0);
-        }
-
-        internal void ShortLink(string label)
-        {
-            var b = Btn("ContextAction");
-            b.Content = WithGlyph(label, LinkIcon);
-            b.Visibility = Visibility.Visible;
-            AutomationProperties.SetName(b, label);
-        }
-
-        internal void CompactIcon(bool mini)
-        {
-            string name = mini ? "标准模式" : "迷你模式";
-            Btn("Mode").ToolTip = name;
-            AutomationProperties.SetName(Btn("Mode"), name);
-            Find<Path>("ModeIcon").Data = Geometry.Parse(mini ? "M2,7 V3 H6 M12,3 H16 V7 M2,11 V15 H6 M12,15 H16 V11" : "M3,3.5 H15 Q16,3.5 16,4.5 V13.5 Q16,14.5 15,14.5 H3 Q2,14.5 2,13.5 V4.5 Q2,3.5 3,3.5 Z M9,9 H13 V11.5 H9 Z");
-        }
+        internal const string Down = "M6 9L12 15 18 9";
+        internal const string Back = "M15 6L9 12 15 18";
+        internal const string Close = "M6 6L18 18 M18 6L6 18";
+        internal const string Pencil = "M4.5 19.5L8.5 18.5 18.1 8.9A1.9 1.9 0 0 0 15.4 6.2L5.8 15.8Z M13.6 7.9L16.3 10.6";
+        internal const string Check = "M5 12.6L9.4 17 19 7.4";
+        internal const string Plug = "M9 3.5V8M15 3.5V8M7 8H17V10.8A5 5 0 0 1 7 10.8Z M12 15.8V20.5";
+        internal const string Share = "M8.5 12A2.5 2.5 0 1 0 3.5 12A2.5 2.5 0 1 0 8.5 12 M20 5.5A2.5 2.5 0 1 0 15 5.5A2.5 2.5 0 1 0 20 5.5 M20 18.5A2.5 2.5 0 1 0 15 18.5A2.5 2.5 0 1 0 20 18.5 M8.3 10.9L15.2 6.7 M8.3 13.1L15.2 17.3";
+        internal const string Gear = "M10 2H14L14.7 5 16.4 5.7 19 4.2 21.8 7 20.3 9.6 21 11.3 24 12V15L21 15.7 20.3 17.4 21.8 20 19 22.8 16.4 21.3 14.7 22 14 25H10L9.3 22 7.6 21.3 5 22.8 2.2 20 3.7 17.4 3 15.7 0 15V12L3 11.3 3.7 9.6 2.2 7 5 4.2 7.6 5.7 9.3 5Z M16 13.5A4 4 0 1 0 8 13.5A4 4 0 1 0 16 13.5";
+        internal const string Refresh = "M19 8A8 8 0 1 0 20 14M19 3V8H14";
+        internal const string Swap = "M3 7H21L16 2 M21 17H3L8 22";
+        internal const string Undo = "M8 4L2 10 8 16 M2 10H14C20 10 22 13 22 20";
+        internal const string Redo = "M16 4L22 10 16 16 M22 10H10C4 10 2 13 2 20";
+        internal const string Tune = "M4 3V12 M4 18V21 M12 3V6 M12 12V21 M20 3V12 M20 18V21 M4 12A3 3 0 1 0 4 18A3 3 0 1 0 4 12 M12 6A3 3 0 1 0 12 12A3 3 0 1 0 12 6 M20 12A3 3 0 1 0 20 18A3 3 0 1 0 20 12";
+        internal const string Spin = "M20 14A8 8 0 1 1 15 4.7";
+        internal const string Warning = "M10 4Q12 .5 14 4L22 18Q23 21 20 21H4Q1 21 2 18Z M12 9V14 M12 17V17.25";
+        internal const string Eye = "M1 12Q12 -3 23 12Q12 27 1 12Z M15 12A3 3 0 1 0 9 12A3 3 0 1 0 15 12";
+        internal const string Power = "M12 2V11 M6 5A9 9 0 1 0 18 5";
+        internal const string Export = "M12 2V15M7 7L12 2 17 7M4 13V20H20V13";
+        internal const string Import = "M12 2V14M7 9L12 14 17 9M4 13V20H20V13";
+        internal const string Shield = "M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6Z M8 12L11 15 16 9";
+        internal const string Image = "M2 3H22V21H2Z M3 18L9 11 14 16 18 12 22 17M16 8A1.4 1.4 0 1 0 13.2 8A1.4 1.4 0 1 0 16 8";
+        internal const string Link = "M10 5H4V20H19V14 M10 14L21 3 M14 3H21V10";
     }
 }

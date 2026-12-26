@@ -1,0 +1,78 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+  <!-- ============ 品牌常量（与皮肤无关；应用图标 / 托盘 / 分享卡片 / 退出卡使用同一组值） ============ -->
+  <Color x:Key="Color.BrandInk">#FF171411</Color>
+  <Color x:Key="Color.BrandPaper">#FFFAF4E8</Color>
+  <Color x:Key="Color.BrandPaper2">#FFEFE6D6</Color>
+  <Color x:Key="Color.BrandAccent">#FFFF5A36</Color>
+  <Color x:Key="Color.BrandAccentDeep">#FFD9431F</Color>
+  <Color x:Key="Color.BrandAccentSoft">#FFFFE2D7</Color>
+  <Color x:Key="Color.BrandRule">#FF2A241D</Color>
+  <Color x:Key="Color.BrandTileStroke">#FFE0D5C1</Color>
+  <SolidColorBrush x:Key="Brush.BrandInk" Color="{StaticResource Color.BrandInk}"/>
+  <SolidColorBrush x:Key="Brush.BrandPaper" Color="{StaticResource Color.BrandPaper}"/>
+  <SolidColorBrush x:Key="Brush.BrandPaper2" Color="{StaticResource Color.BrandPaper2}"/>
+  <SolidColorBrush x:Key="Brush.BrandAccent" Color="{StaticResource Color.BrandAccent}"/>
+  <SolidColorBrush x:Key="Brush.BrandAccentDeep" Color="{StaticResource Color.BrandAccentDeep}"/>
+  <SolidColorBrush x:Key="Brush.BrandAccentSoft" Color="{StaticResource Color.BrandAccentSoft}"/>
+  <SolidColorBrush x:Key="Brush.BrandRule" Color="{StaticResource Color.BrandRule}"/>
+  <SolidColorBrush x:Key="Brush.BrandTileStroke" Color="{StaticResource Color.BrandTileStroke}"/>
+
+  <!-- ============ 字体（Font.Ui 由皮肤字典提供：默认 DM Sans 栈，电台皮肤为 Bahnschrift 栈） ============ -->
+  <!-- 从程序目录的 Fonts/DMSans-*.ttf 加载 DM Sans 9pt，中文由本机字体补足。 -->
+  <FontFamily x:Key="Font.Cn">Microsoft YaHei UI, Microsoft YaHei, Noto Sans SC</FontFamily>
+  <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, SFMono-Regular</FontFamily>
+  <FontFamily x:Key="Font.Cond">Bahnschrift, DIN Alternate, Arial Narrow, Microsoft YaHei UI</FontFamily>
+  <FontWeight x:Key="Weight.Regular">Normal</FontWeight>
+  <FontWeight x:Key="Weight.Medium">Medium</FontWeight>
+  <FontWeight x:Key="Weight.Bold">Bold</FontWeight>
+  <FontWeight x:Key="Weight.ExtraBold">ExtraBold</FontWeight>
+
+  <!-- ============ 尺寸（DIP） ============ -->
+  <sys:Double x:Key="Size.PanelWidth">368</sys:Double>
+  <sys:Double x:Key="Size.PanelPad">12</sys:Double>
+  <sys:Double x:Key="Size.RowMinHeight">64</sys:Double>
+  <sys:Double x:Key="Size.HitMin">40</sys:Double>
+  <sys:Double x:Key="Size.TaskbarHeight">44</sys:Double>
+  <sys:Double x:Key="Size.GapEdge">8</sys:Double>
+  <sys:Double x:Key="Size.WidgetHeight">46</sys:Double>
+  <sys:Double x:Key="Size.WidgetHandleW">34</sys:Double>
+  <sys:Double x:Key="Size.WidgetHandleH">36</sys:Double>
+  <sys:Double x:Key="Size.WidgetBtnTextMaxW">96</sys:Double>
+  <sys:Double x:Key="Size.BrandMark">32</sys:Double>
+  <sys:Double x:Key="Size.SheetMark">34</sys:Double>
+  <sys:Double x:Key="Size.RailLogo">34</sys:Double>
+  <sys:Double x:Key="Size.TrayBtn">36</sys:Double>
+  <sys:Double x:Key="Size.TrayBtnRadius">6</sys:Double>
+  <sys:Double x:Key="Size.TrayGlyph">18</sys:Double>
+  <sys:Double x:Key="Size.TrayToastW">304</sys:Double>
+  <sys:Double x:Key="Size.TrayToastBorderLeft">4</sys:Double>
+  <sys:Double x:Key="Size.TrayTipMaxW">320</sys:Double>
+  <sys:Double x:Key="Size.ModalCardW">424</sys:Double>
+  <sys:Double x:Key="Size.ModalIco">42</sys:Double>
+  <sys:Double x:Key="Size.InputH">38</sys:Double>
+  <sys:Double x:Key="Size.ModalBtnMinH">40</sys:Double>
+  <sys:Double x:Key="Size.RenameCardW">352</sys:Double>
+  <sys:Double x:Key="Size.QuitCardW">392</sys:Double>
+  <sys:Double x:Key="Size.QuitCardRadius">20</sys:Double>
+  <sys:Double x:Key="Size.ShareWindowW">624</sys:Double>
+  <sys:Double x:Key="Size.ShareWindowH">604</sys:Double>
+  <sys:Double x:Key="Size.CardFrameRadius">10</sys:Double>
+  <sys:Double x:Key="Size.ChatBubbleImgW">236</sys:Double>
+
+  <!-- 内边距（WPF 顺序：左,上,右,下；对应 CSS 的 padding） -->
+  <Thickness x:Key="Thickness.PanelPadding">14,14,14,10</Thickness>
+  <Thickness x:Key="Thickness.SheetHeadPadding">14,13,14,9</Thickness>
+  <Thickness x:Key="Thickness.ModalPadding">20,20,20,16</Thickness>
+
+  <!-- ============ 动效（CSS 缓动 cubic-bezier(.2,.7,.2,1) ≈ QuadraticEase EasingMode=EaseOut；见 docs/handoff.md） ============ -->
+  <Duration x:Key="Duration.Fast">0:0:0.12</Duration>
+  <Duration x:Key="Duration.Base">0:0:0.20</Duration>
+  <Duration x:Key="Duration.State">0:0:0.32</Duration>
+
+  <!-- 两面共用 64 DIP 坐标系。请使用同一个 Viewbox，不要对两条路径分别拉伸。 -->
+  <PathGeometry x:Key="Geometry.MarkUpper" FillRule="EvenOdd" Figures="M58.354 12.205C62.179 20.048 53.168 32.314 38.226 39.601C23.285 46.888 8.072 46.438 4.246 38.595C0.421 30.752 9.432 18.486 24.374 11.199C39.315 3.912 54.528 4.362 58.354 12.205ZM39.839 21.235C41.085 23.792 38.273 27.729 33.558 30.029C28.842 32.329 24.008 32.121 22.761 29.565C21.515 27.008 24.327 23.071 29.042 20.771C33.758 18.471 38.592 18.679 39.839 21.235Z"/>
+  <PathGeometry x:Key="Geometry.MarkLower" FillRule="EvenOdd" Figures="M5.3 45.8C18.9 55.9 53.4 38.6 59.9 23.3C64.7 46.8 14.8 73.4 5.3 45.8Z"/>
+</ResourceDictionary>

@@ -1,13 +1,17 @@
-param([string]$Dest=(Join-Path $PSScriptRoot '..\Release'))
+param(
+    [string]$Dest=(Join-Path $PSScriptRoot '..\Release\ToneDeck'),
+    [switch]$WindowTest,
+    [switch]$Players
+)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $destination=[IO.Path]::GetFullPath($Dest)
 [void][IO.Directory]::CreateDirectory($destination)
-$buildFolder=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\Build\PocketEQ'))
-& (Join-Path $PSScriptRoot '..\src\Build.ps1') -Dest $buildFolder -Test
-$tag=(Get-Item -LiteralPath (Join-Path $buildFolder 'PocketEQ.exe')).VersionInfo.ProductVersion
+$buildFolder=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\Build\ToneDeck'))
+& (Join-Path $PSScriptRoot '..\src\Build.ps1') -Dest $buildFolder -Test -WindowTest:$WindowTest
+$tag=(Get-Item -LiteralPath (Join-Path $buildFolder 'ToneDeck.exe')).VersionInfo.ProductVersion
 if($tag -notmatch '^\d+\.\d+\.\d+-beta\.\d+$'){throw 'Invalid version'}
-function New-PocketEqArchive {
+function New-ToneDeckArchive {
     param([string]$From,[string]$Name,[string]$Prefix,[string[]]$Files)
     $file=Join-Path $destination $Name
     $stream=[IO.File]::Open($file,[IO.FileMode]::Create,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
@@ -35,9 +39,27 @@ function New-PocketEqArchive {
     }finally{$check.Dispose()}
     Write-Output "Verified $Name ($($Files.Count) files)"
 }
-$files=@('PocketEQ.exe','PocketEQ.exe.config','Guide.txt','Notices.txt','LICENSE','Skins\Iris.skin','zxing.dll','ZXing.LICENSE.txt')
+$files=@('ToneDeck.exe','ToneDeck.exe.config','Guide.txt','Guide.en.txt','Notices.txt','OFL.txt','LICENSE','Skins\Iris.skin','zxing.dll','ZXing.LICENSE.txt')
+foreach($style in 'Regular','Medium','Bold','ExtraBold'){$files+="Fonts\DMSans-$style.ttf"}
 
-$filename="pocket-eq-v$tag-windows.zip"
-New-PocketEqArchive -From $buildFolder -Name $filename -Prefix 'PocketEQ' -Files $files
-$hash=(Get-FileHash -LiteralPath (Join-Path $destination $filename) -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText((Join-Path $destination 'SHA256SUMS.txt'),"$hash  $filename`n",[Text.Encoding]::ASCII)
+$filename="ToneDeck-v$tag-windows.zip"
+New-ToneDeckArchive -From $buildFolder -Name $filename -Prefix 'ToneDeck' -Files $files
+$artifacts=@($filename)
+if($Players){
+    $tests=Join-Path (Split-Path $buildFolder) 'Tests'
+    foreach($lang in 'zh','en'){
+        $file=if($lang -eq 'zh'){'listen-samples.html'}else{'listen-samples-en.html'}
+        $source=Join-Path $tests $file
+        $text=[IO.File]::ReadAllText($source)
+        if($text.Contains('<meta name="tonedeck-presets"')){throw 'A document preview is not a public player'}
+        $name="ToneDeck-v$tag-player-$lang.html"
+        Copy-Item -LiteralPath $source -Destination (Join-Path $destination $name)
+        $artifacts+=$name
+    }
+}
+$lines=foreach($item in $artifacts){
+    $hash=(Get-FileHash -LiteralPath (Join-Path $destination $item) -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $item"
+}
+[IO.File]::WriteAllText((Join-Path $destination 'SHA256SUMS.txt'),($lines -join "`n")+"`n",[Text.Encoding]::ASCII)
+& (Join-Path $PSScriptRoot 'Verify-Package.ps1') -Directory $destination -Players:$Players

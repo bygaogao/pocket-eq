@@ -35,15 +35,26 @@ namespace PocketEQ
         }
     }
 
-    internal sealed class WindowsDesktop : IDesktop
+    internal sealed class WindowsDesktop : IDesktop,IDisposable
     {
+        readonly PreviewFiles previews=new PreviewFiles(Path.GetTempPath());
         internal Window Owner;
+        readonly string presetFolder;
+        internal WindowsDesktop(string folder) { presetFolder=folder; }
+        public void Listen(ListeningPage page)
+        {
+            previews.Show(page,file=>Process.Start(new ProcessStartInfo(file) { UseShellExecute=true }));
+        }
+
+        public void Dispose() { previews.Dispose(); }
+
         public void Open(string target)
         {
             string directory = Path.Combine(Asset.Root, "Skins");
-            if (target == directory)
-                Directory.CreateDirectory(directory);
-            else if (target != Path.Combine(Asset.Root, "Guide.txt") && target != Product.Profile && target != Product.Home && target != Product.Community && target != Product.Shares)
+            if (target == directory || target == presetFolder)
+                Directory.CreateDirectory(target);
+            else if (target != Path.Combine(Asset.Root, "Guide.txt") && target != Path.Combine(Asset.Root,"Guide.en.txt") &&
+                target != Product.Profile && target != Product.Home && target != Product.Community && target != Product.Shares)
             {
                 var entry = OfficialShare.Parse(target);
                 if (!entry.Valid || entry.Link != target)
@@ -55,23 +66,7 @@ namespace PocketEQ
 
         public Func<PresetSource> Paste()
         {
-            if (Clipboard.ContainsText())
-            {
-                string value = Clipboard.GetText();
-                return () => new PresetSource("", value);
-            }
-
-            if (Clipboard.ContainsImage())
-            {
-                var image = Clipboard.GetImage();
-                if (image != null)
-                {
-                    image.Freeze();
-                    return () => new PresetSource("", ShareImage.Read(image));
-                }
-            }
-
-            return () => new PresetSource("", "");
+            return PasteSource.Capture(Clipboard.GetDataObject());
         }
 
         public void Copy(string text)
@@ -92,19 +87,28 @@ namespace PocketEQ
 
         public string Browse()
         {
+            string[] chosen=Choose(false);
+            return chosen==null ? null : chosen[0];
+        }
+
+        public string[] BrowseSet() { return Choose(true); }
+
+        string[] Choose(bool multiple)
+        {
             var d = new OpenFileDialog
             {
-                Title = "打开 EQ 分享",
-                Filter = "PEQ 文件与分享卡片|*.txt;*.png;*.jpg;*.jpeg|PEQ 文本 (*.txt)|*.txt|分享卡片|*.png;*.jpg;*.jpeg",
-                Multiselect = false,
+                Title = Lang.T("选择 PEQ 参数或分享卡片"),
+                Filter = Lang.T("PEQ 文件与分享卡片|*.txt;*.png;*.jpg;*.jpeg|PEQ 文本 (*.txt)|*.txt|分享卡片|*.png;*.jpg;*.jpeg"),
+                Multiselect = multiple,
                 CheckFileExists = true
             };
-            return d.ShowDialog(Owner) == true ? d.FileName : null;
+            if (multiple && Directory.Exists(presetFolder)) d.InitialDirectory=presetFolder;
+            return d.ShowDialog(Owner) == true ? d.FileNames : null;
         }
 
         public bool SaveFile(string name, string extension, byte[] bytes)
         {
-            if (extension != "png" && extension != "txt")
+            if (extension != "png" && extension != "txt" && extension != "html")
                 throw new ArgumentException("extension");
             var d = new SaveFileDialog
             {
@@ -112,14 +116,15 @@ namespace PocketEQ
                 AddExtension = true,
                 DefaultExt = "." + extension,
                 OverwritePrompt = true,
-                Filter = extension == "png" ? "分享卡片 (*.png)|*.png" : "PEQ 参数 (*.txt)|*.txt",
-                Title = "另存为"
+                Filter = extension == "png" ? Lang.T("分享卡片 (*.png)|*.png") :
+                    extension == "html" ? Lang.T("独立试听页 (*.html)|*.html") : Lang.T("PEQ 参数 (*.txt)|*.txt"),
+                Title = Lang.T("另存为")
             };
             if (d.ShowDialog(Owner) != true)
                 return false;
             if (!string.Equals(Path.GetExtension(d.FileName), "." + extension, StringComparison.OrdinalIgnoreCase))
-                throw new FormatException("请保留原文件扩展名");
-            File.WriteAllBytes(d.FileName, bytes);
+                throw new FormatException(Lang.T("请保留原文件扩展名"));
+            LocalOutput.Write(d.FileName,bytes,replaceExisting:true);
             return true;
         }
     }

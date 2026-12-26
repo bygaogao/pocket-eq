@@ -1,16 +1,21 @@
-Pocket EQ · 0.10.0 Beta 1
-Developer  不愧是高高  https://github.com/bygaogao/pocket-eq
+音色盘 · ToneDeck  0.11.0 Beta 3
+不愧是高高 · @bygaogao
+https://github.com/bygaogao/pocket-eq
+Project license  LICENSE
+Three Takes · Original audio and offline player by @bygaogao · MIT
+The offline player includes the bundled DM Sans web font and its OFL notice.
 
-Pocket EQ is an independent community utility. TOPPING and DX1 II identify the supported hardware.
-No TOPPING service or endorsement is included.
+DM Sans  |  Regular, Medium, Bold, ExtraBold
+Copyright 2014 The DM Sans Project Authors
+https://github.com/googlefonts/dm-fonts
+Bundled in Fonts under the SIL Open Font License 1.1. See OFL.txt.
 
 ZXing.Net 0.16.11  |  zxing.dll, .NET Framework 4.8
-The Apache-2.0 license is included in ZXing.LICENSE.txt.
+Distributed without modification under Apache-2.0. See ZXing.LICENSE.txt.
 https://www.nuget.org/packages/ZXing.Net/0.16.11
 https://github.com/micjahn/ZXing.Net
-The library is distributed without modification.
 
 Device protocol reference  https://github.com/gjcourt/toppingctl
 Product manual  https://dl.topping.audio/um/DX1_II_V1.2_EN.pdf
-Official PEQ page  https://home.toppingaudio.com/peq
-Official community  https://home.toppingaudio.com/peqs
+PEQ  https://home.toppingaudio.com/peq
+Community  https://home.toppingaudio.com/peqs

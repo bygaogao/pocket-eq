@@ -1,5 +1,5 @@
-name: "反馈 Pocket EQ 问题"
-description: "反馈设备、托盘、分享或试听页的问题。"
+name: "反馈音色盘问题"
+description: "反馈 Windows 客户端或试听页的问题。"
 body:
   - type: markdown
     attributes:
@@ -11,18 +11,19 @@ body:
       label: 发生在哪一步？
       options:
         - 识别设备或切档
-        - 托盘或开机启动
-        - 分享或导入
-        - 外观或键盘操作
-        - 在线试听或说明
+        - 托盘、桌面小条或登录自启
+        - 快捷键、外观或无障碍
+        - 调音台或预设库
+        - 分享、二维码卡片或 TXT 导入
+        - 试听、微调或盲听
         - 其他
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: 程序、系统和固件版本
-      placeholder: "Pocket EQ Beta 01 · Windows 11 · DX1 II · 固件版本（如已知）"
+      label: 程序、系统、设备或浏览器版本
+      placeholder: "音色盘 0.11.0 Beta 3 · Windows 11 · DX1 II 或浏览器版本"
   - type: textarea
     id: steps
     attributes:

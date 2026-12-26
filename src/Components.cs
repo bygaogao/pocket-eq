@@ -1,287 +1,302 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
-using System.Windows.Media;
-using System.Windows.Controls;
 using System.Windows.Automation;
-using System.Windows.Markup;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 
 namespace PocketEQ
 {
-    // The component factory owns visual structure. Neither templates nor skins have access to USB.
-    internal sealed partial class Components
+    // Windows must never check a hardware control on mouse down. The next read owns its state.
+    internal sealed class ReadbackSwitch : ToggleButton
     {
-        internal readonly Window Window;
-        internal Components()
-        {
-            using (var stream = Asset.Get("Widget.xaml"))
-                Window = (Window)XamlReader.Load(stream);
-            Window.Title = Product.Title;
-            using (var stream = Asset.Get("Controls.xaml"))
-                Window.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(stream));
-        }
+        protected override void OnToggle() { }
+        protected override AutomationPeer OnCreateAutomationPeer() { return new SwitchPeer(this); }
 
-        internal T Find<T>(string id)
-            where T : class
+        // The built-in provider calls OnToggle directly. Route the gesture
+        // through Click so the same confirmation and persistence rules apply.
+        sealed class SwitchPeer : ToggleButtonAutomationPeer, IToggleProvider
         {
-            return (T)Window.FindName(id);
-        }
-
-        internal Button Btn(string name)
-        {
-            return Find<Button>(name);
-        }
-
-        internal Panel Rows
-        {
-            get
+            internal SwitchPeer(ReadbackSwitch owner) : base(owner) { }
+            void IToggleProvider.Toggle()
             {
-                return Find<StackPanel>("Rows");
+                var control = (ReadbackSwitch)Owner;
+                if (!control.IsEnabled) throw new ElementNotEnabledException();
+                if (!control.IsVisible) throw new ElementNotAvailableException();
+                control.OnClick();
+            }
+        }
+    }
+    internal sealed class ReadbackSlot : RadioButton
+    {
+        protected override void OnToggle() { }
+        protected override AutomationPeer OnCreateAutomationPeer() { return new SlotPeer(this); }
+
+        // RadioButtonAutomationPeer normally sets IsChecked without a click.
+        // Only an actual device readback is allowed to check a row.
+        sealed class SlotPeer : RadioButtonAutomationPeer, ISelectionItemProvider
+        {
+            internal SlotPeer(ReadbackSlot owner) : base(owner) { }
+            void ISelectionItemProvider.Select()
+            {
+                var control = (ReadbackSlot)Owner;
+                if (!control.IsEnabled) throw new ElementNotEnabledException();
+                if (!control.IsVisible) throw new ElementNotAvailableException();
+                if (control.IsChecked != true) control.OnClick();
+            }
+            void ISelectionItemProvider.AddToSelection() { ((ISelectionItemProvider)this).Select(); }
+            void ISelectionItemProvider.RemoveFromSelection()
+            {
+                if (((ReadbackSlot)Owner).IsChecked == true)
+                    throw new InvalidOperationException(Lang.T("请使用均衡开关关闭均衡。"));
+            }
+        }
+    }
+
+    internal static class Ui
+    {
+        internal static string Id(DependencyObject c) { return AutomationProperties.GetAutomationId(c); }
+
+        internal static IEnumerable<FrameworkElement> Descendants(DependencyObject root)
+        {
+            foreach (object child in LogicalTreeHelper.GetChildren(root))
+            {
+                var element = child as FrameworkElement;
+                if (element == null) continue;
+                yield return element;
+                foreach (var item in Descendants(element)) yield return item;
             }
         }
 
-        internal Panel Compact
+        internal static T Identify<T>(T control, string id, string name) where T : FrameworkElement
         {
-            get
-            {
-                return Find<Panel>("Compact");
-            }
+            AutomationProperties.SetAutomationId(control, id);
+            AutomationProperties.SetName(control, name);
+            return control;
         }
 
-        internal void Apply(Skin s)
+        internal static SolidColorBrush Solid(string hex)
         {
-            foreach (var pair in s.Values)
-                Window.Resources[pair.Key] = pair.Value;
-            var rad = ((CornerRadius)s.Values["WindowRadius"]).TopLeft;
-            Find<Border>("Top").CornerRadius = new CornerRadius(Math.Max(0, rad - 1), Math.Max(0, rad - 1), 0, 0);
-            Find<Path>("ThemeIcon").Data = Geometry.Parse(s.Id == "Dark" ? "M15.8,11.7 A7.4,7.4 0 1 1 7,2 A6.8,6.8 0 0 0 15.8,11.7 Z" : "M9,5.3 A3.7,3.7 0 1 1 8.99,5.3 M9,1 V2.3 M9,15.7 V17 M1,9 H2.3 M15.7,9 H17 M3.3,3.3 L4.2,4.2 M13.8,13.8 L14.7,14.7 M3.3,14.7 L4.2,13.8 M13.8,4.2 L14.7,3.3");
-        }
-
-        internal static void Select(Button b, bool yes)
-        {
-            AutomationProperties.SetItemStatus(b, yes ? "已选" : "");
-        }
-
-        internal void Header(bool home, string text, bool compact)
-        {
-            Find<Path>("MenuIcon").Data = Geometry.Parse(home ? "M3,5 H15 M3,9 H15 M3,13 H15" : "M15,9 H3 M9,3 L3,9 L9,15");
-            Btn("ContextAction").Visibility = Visibility.Collapsed;
-            Btn("Menu").ToolTip = home ? "菜单" : "返回";
-            AutomationProperties.SetName(Btn("Menu"), home ? "菜单" : "返回");
-            Find<TextBlock>("Section").Text = text;
-            Rows.Children.Clear();
-            Compact.Children.Clear();
-            Btn("Enabled").Visibility = home && !compact ? Visibility.Visible : Visibility.Collapsed;
-            Find<Border>("Card").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-            Compact.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-            Find<ScrollViewer>("List").ScrollToTop();
-            Hint(null);
-        }
-
-        internal void Hint(string text, bool warning = true)
-        {
-            var v = Find<TextBlock>("Hint");
-            v.Text = text ?? "";
-            v.SetResourceReference(TextBlock.ForegroundProperty, warning ? "Warn" : "Accent");
-            v.Visibility = String.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
-            var mini = Find<TextBlock>("MiniHint");
-            mini.Text = v.Text;
-            mini.Visibility = Compact.Visibility == Visibility.Visible ? v.Visibility : Visibility.Collapsed;
-        }
-
-        internal void Status(Snapshot state, bool writing)
-        {
-            bool on = state.Connected, multi = state.Found.Count > 1;
-            Find<Border>("Badge").SetResourceReference(Border.BackgroundProperty, on ? "Accent" : "Muted");
-            Find<TextBlock>("State").Text = on ? (multi ? state.Unit.ShortID : "已连接") : (state.Choose ? "请选择" : state.Error == "" ? "检测中" : "未连接");
-            Find<TextBlock>("Active").Text = writing ? "···" : !on ? "—" : state.Active == 0 ? "关" : state.Active > 3 ? "其他" : "EQ" + state.Active;
-            string msg = on ? "DX1 II · " + state.Unit.ShortID : state.Error;
-            Btn("Device").ToolTip = msg;
-            AutomationProperties.SetName(Btn("Device"), "连接与设备 " + msg);
-            Button toggle = Btn("Enabled");
-            toggle.IsEnabled = on && !writing && toggle.Visibility == Visibility.Visible;
-            Select(toggle, on && state.Active != 0);
-            toggle.ToolTip = state.Active > 0 ? "关闭 PEQ（需确认）" : "启用 PEQ";
-        }
-
-        static TextBlock Label(string str)
-        {
-            return new TextBlock
-            {
-                Text = str,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-        }
-
-        internal static Path CheckMark()
-        {
-            return new Path
-            {
-                Data = Geometry.Parse("M1,6 L5,10 L13,2"),
-                Width = 15,
-                Height = 13,
-                StrokeThickness = 1.8,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                StrokeLineJoin = PenLineJoin.Round,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-        }
-
-        Button Add(string style, string label, Action action, Panel panel)
-        {
-            var b = new Button
-            {
-                Style = (Style)Window.FindResource(style)
-            };
-            AutomationProperties.SetName(b, label);
-            b.Click += (s, e) => action();
-            panel.Children.Add(b);
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
             return b;
         }
 
-        internal Button Choice(string label, Action action, string detail = "", bool active = false)
+        internal static void Colorize(FrameworkElement node, DependencyProperty prop, string color)
         {
-            var b = Add("Choice", label, action, Rows);
-            var content = new DockPanel();
-            if (active)
-            {
-                var check = CheckMark();
-                check.SetResourceReference(Path.StrokeProperty, "Accent");
-                DockPanel.SetDock(check, Dock.Right);
-                content.Children.Add(check);
-                b.SetResourceReference(Button.ForegroundProperty, "Accent");
-                b.SetResourceReference(Button.BackgroundProperty, "Pale");
-            }
-            else if (!String.IsNullOrEmpty(detail))
-            {
-                var t = Label(detail);
-                t.FontSize = 12;
-                t.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-                DockPanel.SetDock(t, Dock.Right);
-                content.Children.Add(t);
-            }
+            if (color == null) return;
+            if (color.StartsWith("#", StringComparison.Ordinal)) node.SetValue(prop, Solid(color));
+            else node.SetResourceReference(prop, "Brush." + color);
+        }
 
-            content.Children.Add(Label(label));
-            b.Content = content;
+        internal static TextBlock Text(string label, double size = 13, string color = "Text", bool bold = false, bool wrap = false)
+        {
+            var t = new TextBlock {
+                Text = label ?? "", FontSize = size, VerticalAlignment = VerticalAlignment.Center,
+                FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+                TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                TextTrimming = wrap ? TextTrimming.None : TextTrimming.CharacterEllipsis
+            };
+            if (wrap) t.LineHeight = Math.Ceiling(size * 1.50);
+            Colorize(t, TextBlock.ForegroundProperty, color);
+            return t;
+        }
+
+        internal static TextBlock Copy(string s, double size = 12, string color = "Text2", bool bold = false)
+        {
+            return Text(s, size, color, bold, true);
+        }
+
+        internal static T Space<T>(T c, double l = 0, double t = 0, double r = 0, double b = 0) where T : FrameworkElement
+        {
+            c.Margin = new Thickness(l,t,r,b);
+            return c;
+        }
+
+        internal static StackPanel Stack(params UIElement[] items)
+        {
+            var panel = new StackPanel();
+            foreach (var i in items) if (i != null) panel.Children.Add(i);
+            return panel;
+        }
+
+        internal static StackPanel Row(params UIElement[] items)
+        {
+            var row = Stack(items);
+            row.Orientation = Orientation.Horizontal;
+            row.VerticalAlignment = VerticalAlignment.Center;
+            return row;
+        }
+
+        internal static DockPanel Between(UIElement left, UIElement right)
+        {
+            var p = new DockPanel();
+            DockPanel.SetDock(right, Dock.Right);
+            p.Children.Add(right);
+            p.Children.Add(left);
+            return p;
+        }
+
+        internal static DockPanel Column(UIElement header, UIElement center, UIElement footer = null)
+        {
+            var p = new DockPanel();
+            if (header != null) { DockPanel.SetDock(header,Dock.Top); p.Children.Add(header); }
+            if (footer != null) { DockPanel.SetDock(footer,Dock.Bottom); p.Children.Add(footer); }
+            p.Children.Add(center);
+            return p;
+        }
+
+        internal static UniformGrid Pair(FrameworkElement a, FrameworkElement b, double gap = 8)
+        {
+            var g = new UniformGrid { Rows = 1, Columns = 2 };
+            g.Children.Add(Space(a,0,0,gap/2));
+            g.Children.Add(Space(b,gap/2));
+            return g;
+        }
+
+        internal static Border Box(UIElement child, string background = null, string edge = null, string radius = "Control", double pad = 0)
+        {
+            var c = new Border { Child = child, Padding = new Thickness(pad) };
+            Colorize(c, Border.BackgroundProperty, background);
+            Colorize(c, Border.BorderBrushProperty, edge);
+            if (edge != null) c.SetResourceReference(Border.BorderThicknessProperty, "Thickness.Border");
+            if (radius != null) c.SetResourceReference(Border.CornerRadiusProperty, "Radius." + radius);
+            return c;
+        }
+
+        internal static Border Divider(double top = 8, double bottom = 8)
+        {
+            var d = Box(null, "Border", null, null);
+            d.Height = 1;
+            return Space(d,0,top,0,bottom);
+        }
+
+        internal static ScrollViewer Scroll(FrameworkElement content)
+        {
+            return new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false, IsTabStop = false,
+                CanContentScroll = false, PanningMode = PanningMode.VerticalOnly };
+        }
+
+        internal static Button Button(string id, string label, Action action, string style = "Outline", object content = null)
+        {
+            var b = Identify(new Button { Content = content ?? Text(label, 13, null, true) }, id, label);
+            b.SetResourceReference(FrameworkElement.StyleProperty,style);
+            b.Click += (s,e) => { if (b.IsEnabled) action(); };
             return b;
         }
 
-        internal void Note(string note)
+        internal static Button Small(string id, string label, Action action, string style = "Outline")
         {
-            var t = Label(note);
-            t.FontSize = 12;
-            t.TextWrapping = TextWrapping.Wrap;
-            t.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-            t.LineHeight = 19;
-            t.Margin = new Thickness(5, 6, 5, 5);
-            Rows.Children.Add(t);
-        }
-
-        internal TextBox Edit(int i, string initial)
-        {
-            var g = new DockPanel
-            {
-                Margin = new Thickness(5, 3, 5, 3)
-            };
-            var t = Label("EQ" + i);
-            t.Width = 42;
-            g.Children.Add(t);
-            var f = new TextBox
-            {
-                Style = (Style)Window.FindResource("TextField"),
-                MaxLength = 24,
-                Text = initial
-            };
-            AutomationProperties.SetName(f, "EQ" + i + " 名称");
-            g.Children.Add(f);
-            Rows.Children.Add(g);
-            return f;
-        }
-
-        internal Button Preset(int i, bool compact, Action action, Panel host = null)
-        {
-            var b = Add("PresetRow", "EQ" + i, action, host ?? (compact ? Compact : Rows));
-            var g = new DockPanel();
-            var check = CheckMark();
-            check.Margin = new Thickness(compact ? 3 : 7, 0, 0, 0);
-            check.SetBinding(Path.StrokeProperty, new System.Windows.Data.Binding("Foreground") { Source = b });
-            DockPanel.SetDock(check, Dock.Right);
-            g.Children.Add(check);
-            if (compact)
-            {
-                b.Padding = new Thickness(8, 0, 8, 0);
-                b.Margin = new Thickness(2, 0, 2, 0);
-                b.Height = 39;
-                b.FontSize = 12.5;
-            }
-            else
-            {
-                var code = Label("EQ" + i);
-                code.FontSize = 12;
-                code.FontWeight = FontWeights.SemiBold;
-                code.Opacity = 0.87;
-                code.FontFamily = new FontFamily("Segoe UI");
-                code.Width = 43;
-                g.Children.Add(code);
-            }
-
-            var t = Label("");
-            g.Children.Add(t);
-            b.Content = g;
+            var b = Button(id, label, action, style, Text(label,12,null,true));
+            b.MinHeight = 30;
+            b.Padding = new Thickness(10,3,10,3);
             return b;
         }
 
-        internal void ShowPreset(Button b, int i, string alias, bool compact, bool selected, bool online)
+        internal static Button Icon(string id, string label, string glyph, Action action, double size = 18)
         {
-            b.IsEnabled = online;
-            Select(b, selected);
-            var g = (DockPanel)b.Content;
-            g.Children[0].Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
-            string label = alias.Length == 0 ? "预设 " + i : alias;
-            ((TextBlock)g.Children[g.Children.Count - 1]).Text = compact ? (alias.Length == 0 ? "EQ" + i : alias) : label;
-            b.ToolTip = "EQ" + i + " · " + label;
-            AutomationProperties.SetName(b, "EQ" + i + " " + label);
+            var icon = Glyph(glyph, size, null);
+            var b = Button(id, label, action, "Action",icon);
+            icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground"){ Source = b });
+            b.SetResourceReference(Control.ForegroundProperty,"Brush.Text2");
+            b.Width = b.Height = 38;
+            b.ToolTip = label;
+            return b;
         }
 
-        internal void Confirm(string summary, string caption, Action accept, Action cancel)
+        internal static ReadbackSwitch Switch(string id, string label, bool? value, Action action)
         {
-            var text = Label(summary);
-            text.SetResourceReference(TextBlock.ForegroundProperty, "Secondary");
-            text.FontSize = 13;
-            text.TextWrapping = TextWrapping.Wrap;
-            text.Margin = new Thickness(4, 11, 4, 26);
-            Rows.Children.Add(text);
-            var buttons = new System.Windows.Controls.Primitives.UniformGrid
+            var b = Identify(new ReadbackSwitch { ToolTip = label, IsChecked = value }, id, label);
+            b.SetResourceReference(FrameworkElement.StyleProperty,"Switch");
+            AutomationProperties.SetItemStatus(b,!value.HasValue ? Lang.T("状态未知") : value.Value ? Lang.T("已开启") : Lang.T("已关闭"));
+            b.Click += (s,e) => { if (b.IsEnabled) action(); };
+            return b;
+        }
+
+        internal static TextBox Input(string id, string label, string value, int maxLength)
+        {
+            var box = Identify(new TextBox { MaxLength = maxLength, Text = value ?? "" }, id, label);
+            box.SetResourceReference(FrameworkElement.StyleProperty,"Input");
+            return box;
+        }
+
+        internal static Path Glyph(string glyph, double size, string color = "Text2")
+        {
+            var path = new Path { Data = Geometry.Parse(glyph), Stretch = Stretch.Uniform, Width = size, Height = size,
+                StrokeThickness = size >= 20 ? 1.9 : 1.5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round, VerticalAlignment = VerticalAlignment.Center };
+            Colorize(path, Shape.StrokeProperty, color);
+            return path;
+        }
+
+        internal static Path Spinner(Theme theme, double size, string color = "Warn")
+        {
+            var arc = Glyph(Art.Spin,size,color);
+            if (theme.Animated)
             {
-                Rows = 1,
-                Columns = 2
-            };
-            Rows.Children.Add(buttons);
-            var back = Add("Choice", "取消", cancel, buttons);
-            back.Margin = new Thickness(3, 0, 5, 0);
-            back.Content = "取消";
-            back.HorizontalContentAlignment = HorizontalAlignment.Center;
-            back.SetResourceReference(Button.BackgroundProperty, "Pale");
-            back.SetResourceReference(Button.BorderBrushProperty, "Line");
-            var ok = Add("Choice", caption, accept, buttons);
-            ok.Content = caption;
-            ok.Margin = new Thickness(5, 0, 3, 0);
-            ok.HorizontalContentAlignment = HorizontalAlignment.Center;
-            ok.SetResourceReference(Button.ForegroundProperty, "Warn");
-            ok.SetResourceReference(Button.BorderBrushProperty, "Line");
+                var rotate = new RotateTransform();
+                arc.RenderTransform = rotate;
+                arc.RenderTransformOrigin = new Point(.5,.5);
+                // Stop as soon as this view is no longer shown.
+                arc.IsVisibleChanged += (s,e) =>
+                {
+                    rotate.BeginAnimation(RotateTransform.AngleProperty, arc.IsVisible ?
+                        new DoubleAnimation(0,360,TimeSpan.FromSeconds(.8)) { RepeatBehavior = RepeatBehavior.Forever } : null);
+                };
+            }
+            return arc;
         }
 
-        internal double MeasureHeight(bool compact, bool home, bool note, Skin skin)
+        internal static Viewbox Mark(double size, bool fixedPalette = false)
         {
-            if (compact)
-                return 138 + (note ? 27 : 0);
-            // Shell, header, card, title and a small tolerance for fractional DPI pixel rounding.
-            const double chrome = 18 + 2 + 59 + 22 + 21 + 37 + 5;
-            Rows.Measure(new Size(304, double.PositiveInfinity));
-            double body = Math.Max(3 * (skin.Row + 2), Math.Ceiling(Rows.DesiredSize.Height));
-            return Math.Min(555, chrome + body + (note ? 28 : 0));
+            var c = new Canvas { Width = 64, Height = 64, IsHitTestVisible = false };
+            var upper = new Path();
+            var lower = new Path();
+            upper.SetResourceReference(Path.DataProperty,"Geometry.MarkUpper");
+            lower.SetResourceReference(Path.DataProperty,"Geometry.MarkLower");
+            Colorize(upper,Shape.FillProperty, fixedPalette ? "BrandInk" : "SurfaceActive");
+            Colorize(lower,Shape.FillProperty, fixedPalette ? "BrandAccent" : "Mark");
+            c.Children.Add(upper);
+            c.Children.Add(lower);
+            return new Viewbox { Width = size, Height = size, Child = c, VerticalAlignment = VerticalAlignment.Center };
+        }
+
+        internal static Ellipse Dot(string color, double size = 8)
+        {
+            var dot = new Ellipse { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
+            Colorize(dot, color == "Text3" ? Shape.StrokeProperty : Shape.FillProperty, color);
+            return dot;
+        }
+
+        internal static TextBlock Center(TextBlock line)
+        {
+            line.TextAlignment = TextAlignment.Center;
+            return line;
+        }
+
+        internal static void Live(FrameworkElement row, string message)
+        {
+            AutomationProperties.SetName(row,message);
+            AutomationProperties.SetLiveSetting(row,AutomationLiveSetting.Polite);
+            row.Loaded += (s,e) =>
+            {
+                var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(row)
+                    ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(row);
+                if (peer != null) peer.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
+            };
+        }
+
+        internal static int SlotKey(Key key)
+        {
+            return key >= Key.D1 && key <= Key.D3 ? key-Key.D0 : key >= Key.NumPad1 && key <= Key.NumPad3 ? key-Key.NumPad0 : 0;
         }
     }
 }

@@ -1,192 +1,206 @@
 using System;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Globalization;
-using System.IO;
 
 namespace PocketEQ
 {
-    // The shared image is rendered locally. It never contains a Windows name, serial number, or USB path.
+    // A card contains only the fields shown in its preview. Never include paths or device IDs.
     internal sealed class Poster
     {
-        readonly Skin skin;
-        readonly DrawingVisual canvas = new DrawingVisual();
-        DrawingContext draw;
-        internal Poster(Skin s)
+        static readonly Brush Ink = Ui.Solid("#171411"), Paper = Ui.Solid("#FAF4E8"), Secondary = Ui.Solid("#6E6355"),
+            Panel = Ui.Solid("#EFE6D6"), Accent = Ui.Solid("#FF5A36"), Red = Ui.Solid("#D9431F"),
+            Muted = Ui.Solid("#C9BEAA"), Rule = Ui.Solid("#29171411");
+        static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("zh-CN");
+        readonly ResourceDictionary assets;
+        DrawingContext dc;
+
+        internal Poster(ResourceDictionary common) { assets = common; }
+
+        static FormattedText Label(string raw, double size, Brush brush, bool bold, bool mono = false)
         {
-            skin = s;
+            var face = new Typeface(mono ? Theme.Mono : Theme.Sans,FontStyles.Normal,bold ? FontWeights.Bold : FontWeights.Medium,FontStretches.Normal);
+            return new FormattedText(raw ?? "",Culture,FlowDirection.LeftToRight,face,size,brush,1);
         }
 
-        Brush Color(string key)
+        void Text(string raw, double x, double centerY, double size, Brush brush, bool bold = false,
+                  double width = 0, double align = 0, bool mono = false)
         {
-            return (Brush)skin.Values[key];
-        }
-
-        Pen Stroke(string key, double width)
-        {
-            return new Pen(Color(key), width)
-            {
-                StartLineCap = PenLineCap.Round,
-                EndLineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round
-            };
-        }
-
-        void Text(string value, double x, double y, double size, string color, bool bold = false, double width = 0, string font = "")
-        {
-            var type = new Typeface(font == "" ? (FontFamily)skin.Values["UiFont"] : new FontFamily(font), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal);
-            var text = new FormattedText(value, CultureInfo.GetCultureInfo("zh-CN"), FlowDirection.LeftToRight, type, size, Color(color), 1);
+            var label = Label(raw,size,brush,bold,mono);
             if (width > 0)
             {
-                text.MaxTextWidth = width;
-                text.Trimming = TextTrimming.CharacterEllipsis;
-                text.MaxLineCount = 1;
+                label.Trimming = TextTrimming.CharacterEllipsis;
+                label.MaxTextWidth = width;
+                label.MaxLineCount = 1;
             }
-
-            draw.DrawText(text, new Point(x, y));
+            dc.DrawText(label,new Point(x-label.Width*align,centerY-label.Height*.5));
         }
 
-        void Line(Pen p, double x, double y, double x2, double y2)
+        void Header(bool official)
         {
-            draw.DrawLine(p, new Point(x, y), new Point(x2, y2));
+            dc.DrawRectangle(Paper,null,new Rect(0,0,1200,760));
+            dc.DrawRectangle(new LinearGradientBrush(Color.FromArgb(90,255,255,255),Colors.Transparent,new Point(0,0),new Point(.48,.32)),null,new Rect(0,0,1200,760));
+            dc.PushTransform(new MatrixTransform(.72,0,0,.72,47,37));
+            dc.DrawGeometry(Ink,null,(Geometry)assets["Geometry.MarkUpper"]);
+            dc.DrawGeometry(Accent,null,(Geometry)assets["Geometry.MarkLower"]);
+            dc.Pop();
+            Text(Product.ShortName,105,51,23,Ink,true);
+            Text(Product.Brand,105,77,14,Red,true);
+            string format = official ? "TOPPING Home" : "PEQ  /  TXT";
+            dc.DrawEllipse(Red,null,new Point(1125-Label(format,18,Ink,true).Width,63),6,6);
+            Text(format,1144,63,18,Ink,true,0,1);
+            dc.DrawLine(new Pen(Rule,2),new Point(56,102),new Point(1144,102));
+            dc.DrawRectangle(Ink,null,new Rect(0,684,1200,76));
         }
 
-        void Box(string key, double x, double y, double w, double h, double r)
+        static FormattedText Fit(string value,int largest,int smallest,double height,Brush color,bool bold)
         {
-            draw.DrawRoundedRectangle(Color(key), null, new Rect(x, y, w, h), r, r);
-        }
-
-        void Curve(PeqFile preset, double x, double y, double w, double h)
-        {
-            var values = preset.Curve(800);
-            double span = Math.Max(3, Math.Ceiling(values.Max(v => Math.Abs(v)) / 3) * 3);
-            var grid = Stroke("Line", 2);
-            var signal = new StreamGeometry();
-            var body = new StreamGeometry();
-            using (var path = signal.Open())
-            using (var fill = body.Open())
+            FormattedText display = null;
+            for (int size=largest; size>=smallest; size--)
             {
-                fill.BeginFigure(new Point(x, y + h), true, true);
-                for (int i = 0; i < values.Length; i++)
+                display = Label(value,size,color,bold);
+                display.MaxTextWidth = 610;
+                display.LineHeight = size*(bold ? 1.1 : 1.32);
+                display.Trimming = TextTrimming.None;
+                if (display.Height <= height && display.Height <= display.LineHeight*2.01) break;
+            }
+            display.MaxLineCount = 2;
+            display.Trimming = TextTrimming.CharacterEllipsis;
+            return display;
+        }
+
+        void Title(string title,string note)
+        {
+            var memo = string.IsNullOrWhiteSpace(note) ? null : Fit(note.Trim(),25,16,68,Secondary,false);
+            var display = Fit(title,126,36,memo==null ? 252 : 202,Ink,true);
+            var height = display.Height + (memo==null ? 0 : memo.Height+26);
+            double y = 284-height*.5;
+            dc.PushClip(new RectangleGeometry(new Rect(45,114,633,336)));
+            dc.DrawText(display,new Point(53,y));
+            if (memo != null) dc.DrawText(memo,new Point(56,y+display.Height+26));
+            dc.Pop();
+        }
+
+        internal static string Signed(double n)
+        {
+            return n.ToString("+0.0#######;-0.0#######;0.0",CultureInfo.InvariantCulture);
+        }
+
+        void Plot(PeqFile data)
+        {
+            dc.DrawRoundedRectangle(Panel,new Pen(Ink,2),new Rect(56,464,610,204),18,18);
+            Text(Lang.T("响应曲线"),78,488,17,Ink,true);
+            Text(Lang.T("·  48 kHz 模拟响应  ·  ")+data.Count+Lang.T(" 段启用"),156,488,15,Secondary);
+            Text(Lang.T("前级 ")+Signed(data.Preamp)+" dB",644,488,17,Ink,true,224,1);
+            var response = new PeqResponse(data);
+            var values = response.Trace(1025);
+            double range = Math.Max(3,Math.Ceiling(Math.Max(Math.Abs(response.Trough),Math.Abs(response.Peak))/3)*3);
+            const double x0=112, x1=636, width=x1-x0;
+            Func<double,double> xFor = hz => x0+width*Math.Log10(hz/20)/3;
+            Func<double,double> yFor = db => 571 - 61 * db / range;
+            foreach (int f in new[]{20,100,1000,10000,20000})
+            {
+                double x = xFor(f);
+                if (f != 20 && f != 20000) dc.DrawLine(new Pen(Rule,1),new Point(x,510),new Point(x,632));
+                Text(f<1000 ? f.ToString() : (f/1000)+"k",x,649,13,Secondary,true,0,.5,true);
+            }
+            for (int i=-2; i<=2; i++)
+            {
+                double v = i * range / 2, y = yFor(v);
+                dc.DrawLine(new Pen(i==0 ? Ui.Solid("#70171411") : Rule,i==0 ? 1.6 : 1),new Point(x0,y),new Point(x1,y));
+                if (i%2==0) Text(v.ToString("+0;-0;0",CultureInfo.InvariantCulture),x0-10,y,13,Secondary,true,0,1,true);
+            }
+            var stroke = new StreamGeometry();
+            var fill = new StreamGeometry();
+            using (var outline=stroke.Open())
+            using (var area=fill.Open())
+            {
+                area.BeginFigure(new Point(x0,632),true,true);
+                for (int i=0; i<values.Length; i++)
                 {
-                    var pt = new Point(x + i * w / (values.Length - 1), y + h * 0.5 * (1 - values[i] / span));
-                    if (i == 0)
-                        path.BeginFigure(pt, false, false);
-                    else
-                        path.LineTo(pt, true, true);
-                    fill.LineTo(pt, true, true);
+                    var pt = new Point(xFor(values[i].Hz),yFor(values[i].Db));
+                    if (i==0) outline.BeginFigure(pt,false,false); else outline.LineTo(pt,true,true);
+                    area.LineTo(pt,true,true);
                 }
-
-                fill.LineTo(new Point(x + w, y + h), true, false);
+                area.LineTo(new Point(x1,632),true,false);
             }
-
-            foreach (int f in new[]
+            dc.DrawGeometry(Ui.Solid("#1CD9431F"),null,fill);
+            dc.DrawGeometry(null,new Pen(Red,5.5) { LineJoin=PenLineJoin.Round,StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round },stroke);
+            foreach (var filter in data.Filters.Where(x=>x.On))
             {
-                20,
-                100,
-                1000,
-                5000,
-                20000
+                double x = xFor(filter.Hz);
+                dc.DrawEllipse(Panel,new Pen(Ink,2),new Point(x,yFor(response.At(filter.Hz))),4,4);
             }
-
-            )
-            {
-                double t = x + Math.Log10(f / 20.0) * w / 3;
-                Line(grid, t, y, t, y + h);
-                var label = f < 1000 ? f.ToString() : (f / 1000) + "k";
-                Text(label, t - (f == 20 ? 0 : f == 20000 ? 31 : 12), y + h + 9, 18, "Muted", false, 55, "Segoe UI");
-            }
-
-            for (int i = 0; i < 3; i++)
-            {
-                double t = y + i * h / 2;
-                Line(grid, x, t, x + w, t);
-                string label = (span * (1 - i)).ToString("+0;-0;0", CultureInfo.InvariantCulture);
-                Text(label, x - 52, t - 13, 18, "Muted", false, 50, "Segoe UI");
-            }
-
-            var hue = ((SolidColorBrush)Color("Accent")).Color;
-            var gradient = new LinearGradientBrush(hue, System.Windows.Media.Color.FromArgb(0, hue.R, hue.G, hue.B), 90)
-            {
-                Opacity = 0.26
-            };
-            draw.DrawGeometry(gradient, null, body);
-            draw.DrawGeometry(null, Stroke("Accent", 5), signal);
         }
 
-        internal BitmapSource Render(string title, OfficialShare share, PeqFile peq)
+        void CodePanel(OfficialShare share,bool link)
         {
-            bool official = share != null && share.Valid;
-            if (!official && peq == null)
-                throw new InvalidOperationException("Missing share data");
-            string code = official ? share.Code : "";
-            bool link = official && share.Link.Length > 0;
-            string data = link ? share.Link : official ? code : peq.ToText(true);
-            bool plot = peq != null;
-            var geometry = new CardGeometry(plot);
-            const int width = CardGeometry.Width;
-            int height = geometry.Height;
-            using (draw = canvas.RenderOpen())
+            dc.DrawRoundedRectangle(Ink,null,new Rect(56,464,610,204),18,18);
+            if (link)
             {
-                Box("Canvas", 0, 0, width, height, 0);
-                Box("Surface", 22, 22, width - 44, height - 44, 36);
-                Box("Accent", 62, 58, 62, 62, 19);
-                double[] bars =
+                string url = share.Link.Substring("https://".Length);
+                double size = 34;
+                while (size > 21 && Label(url,size,Paper,true).Width > 556) size--;
+                if (Label(url,size,Paper,true).Width <= 556)
+                    Text(url,361,572,size,Paper,true,560,.5);
+                else
                 {
-                    16,
-                    34,
-                    24,
-                    12
-                };
-                for (int i = 0; i < 4; i++)
-                    Line(Stroke("OnAccent", 5.5), 78 + 10 * i, 89 - bars[i] / 2, 78 + 10 * i, 89 + bars[i] / 2);
-                Text("Pocket EQ", 142, 60, 37, "Text", true, 310, "Segoe UI");
-                Text("DX1 II", 1042, 62, 32, "Secondary", true, 110, "Segoe UI");
-                Text(title, 62, 158, 56, "Text", true, 1068);
-                Line(Stroke("Border", 2), 62, 256, 1138, 256);
-                int boxSize = geometry.Size;
-                int rightX = geometry.Left;
-                int rightY = geometry.Top;
-                if (plot)
-                {
-                    string details = string.Format(CultureInfo.InvariantCulture, "{0} 段   ·   前级 {1:+0.0;-0.0;0.0} dB   ·   48 kHz 模拟", peq.Count, peq.Preamp);
-                    Text(details, 63, 290, 25, "Secondary", false, 630);
-                    Curve(peq, 115, 362, 530, 154);
-                    if (code != "")
+                    int slash = url.IndexOf('/');
+                    Text(url.Substring(0,slash),361,549,30,Paper,true,560,.5);
+                    string path = url.Substring(slash);
+                    while (path.Length>12 && Label(path,21,Paper,true).Width>556)
                     {
-                        Text("分享码", 65, 589, 23, "Muted", true);
-                        Text(code, 63, 620, 64, "Accent", true, 650, "Consolas");
+                        string prefix = path.Substring(0,Math.Min(path.Length-10,26));
+                        path = prefix+"…"+path.Substring(prefix.Length+2);
                     }
-                    else
-                    {
-                        Text(link ? "TOPPING Home" : "PEQ  ·  TXT", 63, 596, 39, "Accent", true, 650, "Segoe UI");
-                        Text(link ? "扫码查看官方分享" : "将卡片拖入 Pocket EQ，预览并另存参数。", 64, 657, 24, "Secondary", false, 600);
-                    }
+                    Text(path,361,586,21,Muted,true,560,.5);
+                }
+            }
+            else
+                Text(share.DisplayCode,361,569,84,Paper,true,560,.5,true);
+        }
 
-                    Text("Pocket EQ   /   " + (link ? "扫码查看分享" : official ? "扫码读取分享码" : "扫码读取参数"), 65, 737, 22, "Muted");
+        void QrPanel(string payload,bool official,bool link)
+        {
+            dc.DrawRoundedRectangle(Brushes.White,new Pen(Ink,2),new Rect(696,124,448,544),20,20);
+            var qr = ShareImage.Code(payload,CardGeometry.QrSize);
+            dc.DrawImage(qr,new Rect(CardGeometry.QrX,CardGeometry.QrY,CardGeometry.QrSize,CardGeometry.QrSize));
+            Text(!official ? Lang.T("扫码获取 TXT") : link ? Lang.T("扫码打开链接") : Lang.T("扫码获取分享码"),920,578,24,Ink,true,408,.5);
+            Text(!official ? Lang.T("音色盘  →  接收卡片") : link ? Lang.T("TOPPING Home  →  查看预设") : Lang.T("TOPPING Home  →  分享码导入"),920,623,18,Secondary,true,408,.5);
+            Text(Product.Author+"  ·  @"+Product.User,56,722,17,Paper,true);
+            Text("github.com/"+Product.User+"/pocket-eq",1144,722,17,Muted,false,0,1,true);
+        }
+
+        internal BitmapSource Render(string title,string note,OfficialShare entry,PeqFile preset)
+        {
+            bool official = entry != null && entry.Valid;
+            if (!official && preset == null) throw new InvalidOperationException(Lang.T("请选择一份调音配置。"));
+            bool link = official && entry.Link.Length > 0;
+            string data = link ? entry.Link : official ? entry.Code : preset.ToText(true);
+            var visual = new DrawingVisual();
+            RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.NearestNeighbor);
+            using (dc = visual.RenderOpen())
+            {
+                Header(official);
+                if (official)
+                {
+                    Title(link ? Lang.T("官方分享链接") : Lang.T("官方分享码"),"");
+                    CodePanel(entry,link);
                 }
                 else
                 {
-                    Text(code != "" ? "TOPPING Home  ·  分享码" : "TOPPING Home  ·  分享链接", 65, 304, 28, "Secondary", true, 740);
-                    if (code != "")
-                        Text(code, 60, 359, 110, "Accent", true, 735, "Consolas");
-                    else
-                        Text("扫码查看分享", 61, 376, 66, "Accent", true, 740);
-                    Text(link ? "用 Pocket EQ 打开卡片，或扫码查看链接。" : "在 TOPPING Home 中选择「导入 → 分享码导入」。", 65, 514, 24, "Secondary", false, 697);
-                    Text("home.toppingaudio.com", 65, 561, 22, "Muted", false, 728, "Segoe UI");
+                    Title(string.IsNullOrWhiteSpace(title) ? Lang.T("未命名预设") : title.Trim(),note);
+                    Plot(preset);
                 }
-
-                draw.DrawRoundedRectangle(Brushes.White, new Pen(Color("Border"), 2), new Rect(rightX - 2, rightY - 2, boxSize + 4, boxSize + 4), 20, 20);
-                var qr = ShareImage.Code(data, boxSize - 16);
-                draw.DrawImage(qr, new Rect(rightX + 8, rightY + 8, boxSize - 16, boxSize - 16));
+                QrPanel(data,official,link);
             }
-
-            var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(canvas);
-            bmp.Freeze();
-            return bmp;
+            var image = new RenderTargetBitmap(1200,760,96,96,PixelFormats.Pbgra32);
+            image.Render(visual);
+            image.Freeze();
+            return image;
         }
 
         internal static byte[] Encode(BitmapSource source)
